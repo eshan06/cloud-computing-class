@@ -83,6 +83,8 @@ Tests (no cloud access needed):
 python3 -m unittest discover -s tests -v
 ```
 
+GitHub Actions (`.github/workflows/ci.yml`) runs the same tests on every pull request, checks that the scripts parse, and parses every Kubernetes manifest.
+
 ## Events
 
 Topic `trips`, key = pickup zone id, one JSON event per trip:
