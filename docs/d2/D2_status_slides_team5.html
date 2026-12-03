@@ -26,13 +26,16 @@
   .two p, .two li { font-size: 17pt; }
   .two p { margin: 0 0 10pt; }
   .two code { white-space: nowrap; }
-  .shot { width: 100%; border: 1px solid #d5dbe3; display: block; margin-bottom: 6pt; }
-  .cap { font-size: 11pt; color: #4a5566; margin: 0 0 12pt; }
+  .shot { width: 100%; border: 1px solid #d5dbe3; display: block; margin-bottom: 5pt; }
+  .cap { font-size: 11pt; color: #4a5566; margin: 0 0 9pt; }
+  .podrow { display: grid; grid-template-columns: 392pt 1fr; gap: 16pt; align-items: center; margin-bottom: 9pt; }
+  .podrow .shot { margin: 0; }
+  .podrow .cap { margin: 0; font-size: 12pt; line-height: 1.4; }
   .big { font-size: 20pt; line-height: 1.35; }
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12pt; margin-top: 4pt; }
-  .stat { border: 1px solid #d5dbe3; border-radius: 6pt; padding: 9pt 11pt 10pt; }
-  .stat b { display: block; font-size: 24pt; color: #1f3b63; margin-bottom: 3pt; }
-  .stat span { display: block; font-size: 11.5pt; line-height: 1.3; color: #4a5566; }
+  .stat { border: 1px solid #d5dbe3; border-radius: 6pt; padding: 7pt 11pt 8pt; }
+  .stat b { display: block; font-size: 20pt; color: #1f3b63; margin-bottom: 2pt; }
+  .stat span { display: block; font-size: 11pt; line-height: 1.3; color: #4a5566; }
   svg text { font-family: "Helvetica Neue", Arial, sans-serif; }
 </style>
 </head>
@@ -40,7 +43,7 @@
 
 <section class="slide">
   <h1>CityFlow: live and daily taxi analytics</h1>
-  <div class="sub">Team 5 status update, December 3</div>
+  <div class="sub">Team 5, Option 1</div>
   <p class="big">Goal: replay a real day of NYC taxi trips through Kafka, show the busiest pickup zones minute by minute, and serve a daily report computed with MapReduce over the same trips.</p>
   <table style="margin-top:18pt">
     <tr><th>Member</th><th>Owns</th></tr>
@@ -49,7 +52,6 @@
     <tr><td class="nw">Nirvaan Nagaldinne</td><td>MapReduce job and API</td></tr>
   </table>
   <p style="margin-top:24pt">Where we are: the thin path runs end to end on real data. Autoscaling and experiments E1 and E2 come next.</p>
-  <p>Code: <code>github.com/eshan06/cloud-computing-class</code></p>
   <div class="foot"><span></span><span>1</span></div>
 </section>
 
@@ -93,9 +95,9 @@
     <rect class="ok" x="430" y="416" width="70" height="22" rx="11"/><text class="okt" x="439" y="432">working</text>
 
     <rect class="b" x="570" y="160" width="220" height="76" rx="6"/><text class="t" x="584" y="192">Lag poller</text><text class="d" x="584" y="216">E1, lag every 5 s</text>
-    <rect class="no" x="710" y="168" width="70" height="22" rx="11"/><text class="not" x="717" y="184">planned</text>
+    <rect class="no" x="686" y="168" width="94" height="22" rx="11"/><text class="not" x="695" y="184">not started</text>
     <rect class="b" x="570" y="284" width="220" height="76" rx="6"/><text class="t" x="584" y="316">HPA</text><text class="d" x="584" y="340">needs metrics-server</text>
-    <rect class="no" x="710" y="292" width="70" height="22" rx="11"/><text class="not" x="717" y="308">planned</text>
+    <rect class="no" x="686" y="292" width="94" height="22" rx="11"/><text class="not" x="695" y="308">not started</text>
 
     <rect class="b" x="830" y="160" width="290" height="76" rx="6"/><text class="t" x="844" y="192">Zone processor ×2</text><text class="d" x="844" y="216">group zone-processor, dedup</text>
     <rect class="ok" x="1040" y="168" width="70" height="22" rx="11"/><text class="okt" x="1049" y="184">working</text>
@@ -122,7 +124,11 @@
 </section>
 
 <section class="slide">
-  <h2 style="margin-bottom:10pt">Evidence: the thin path works on real data</h2>
+  <h2 style="margin-bottom:8pt">Evidence: the thin path works on real data</h2>
+  <div class="podrow">
+    <img class="shot" src="../evidence/07b-pods-only.png">
+    <p class="cap"><code>kubectl -n cityflow get pods -o wide</code>: the API, Redis and both processor pods are running across our 3 Arm nodes, and the extract, replay and MapReduce Jobs completed</p>
+  </div>
   <img class="shot" src="../evidence/03-processor-logs.png">
   <p class="cap">Two consumer pods split the 6 partitions ([3,4,5] and [0,1,2]) and log real trips with <code>sent_at_ms</code> and wait time</p>
   <img class="shot" src="../evidence/09-api-overview.png">
@@ -170,7 +176,6 @@
     <tr><td class="nw">Wed 12/9</td><td>Report, graphs, slides, Cost Analysis spend</td><td class="nw">All</td></tr>
     <tr><td class="nw">Thu 12/10</td><td>Final presentation; Eshan runs <code>terraform destroy</code> after grading</td><td class="nw">All</td></tr>
   </table>
-  <p class="cap" style="margin-top:14pt; font-size:13pt">Every night Eshan pauses the node pool (<code>node_count = 0</code>) and resumes it before the next work session.</p>
   <div class="foot"><span></span><span>5</span></div>
 </section>
 
