@@ -27,7 +27,7 @@
 <body>
 
 <h1>CityFlow: D2 progress report</h1>
-<div class="meta">CS 4218 Final Project · Team 5 (4218-team5) · Option 1, CityFlow<br>
+<div class="meta">CS 4218 final project, Team 5<br>
 Repository: https://github.com/eshan06/cloud-computing-class, tag <code>checkpoint</code></div>
 
 <h2>What works now</h2>
@@ -37,12 +37,12 @@ Screenshots of each step are in the evidence pages after this report.</p>
   <li>Infrastructure: the scaffold now uses the CityFlow preset plus a <code>mapreduce</code> repository; the node pool is back at 3 nodes and the state was backed up to <code>4218-team5-tfstate</code> after each apply (R1).</li>
   <li>Images: replayer, processor, api and mapreduce are built for linux/arm64 and linux/amd64 and pulled from <code>ord.ocir.io/axfjmzzptl5d/4218-team5/*:v1</code> with an image pull Secret (R2).</li>
   <li>Kubernetes: processor (2 replicas), API and Redis run as Deployments; extract, replay and MapReduce run as Jobs. Settings come from ConfigMap <code>cityflow-config</code>; the Kafka token, the OCIR pull secret and the OCI API key are Secrets; every container has CPU and memory requests and limits; the API sits behind a ClusterIP Service with a <code>/healthz</code> readiness probe (R3).</li>
-  <li>Data in: the extract Job read <code>nyc-tlc/yellow_tripdata_2025-01.parquet</code> (59.2 MB, 3 475 226 trips) and wrote the 125 359 trips of Wednesday 2025-01-15 to <code>4218-team5-raw/trips/2025-01-15.parquet</code>.</li>
-  <li>Streaming: the replayer published 3 000 trips at 100 events/s and then 15 000 trips at 500 events/s to <code>trips</code> (6 partitions, key = pickup zone). Every event carries <code>sent_at_ms</code>. The two processor pods in group <code>zone-processor</code> got partitions [0, 1, 2] and [3, 4, 5], logged sampled trips with their send time and wait time, and counted all 18 000 trips into one-minute windows in Redis with 0 duplicates (R5).</li>
-  <li>MapReduce: the Spark job (local mode, Kubernetes Job) read the same day file, mapped each trip to <code>((zone, hour), (1, fare))</code> and <code>((pickup, drop-off), 1)</code>, reduced with <code>reduceByKey</code>, and turned 125 359 trips into 3 143 (zone, hour) rows and the top 10 routes in 16.8 s. It wrote <code>hourly.json</code> (217 883 bytes) and <code>routes.json</code> to <code>4218-team5-results/cityflow/2025-01-15/</code>. The busiest hour was 18:00 with 10 198 trips; the top route was Upper East Side South to Upper East Side North with 1 055 trips (R6).</li>
+  <li>Data in: the extract Job read <code>nyc-tlc/yellow_tripdata_2025-01.parquet</code> (59.2 MB, 3&nbsp;475&nbsp;226 trips) and wrote the 125&nbsp;359 trips of Wednesday 2025-01-15 to <code>4218-team5-raw/trips/2025-01-15.parquet</code>.</li>
+  <li>Streaming: the replayer published 3&nbsp;000 trips at 100 events/s and then 15&nbsp;000 trips at 500 events/s to <code>trips</code> (6 partitions, key = pickup zone). Every event carries <code>sent_at_ms</code>. The two processor pods in group <code>zone-processor</code> got partitions [0, 1, 2] and [3, 4, 5], logged sampled trips with their send time and wait time, and counted all 18&nbsp;000 trips into one-minute windows in Redis with 0 duplicates (R5).</li>
+  <li>MapReduce: the Spark job (local mode, Kubernetes Job) read the same day file, mapped each trip to <code>((zone, hour), (1, fare))</code> and <code>((pickup, drop-off), 1)</code>, reduced with <code>reduceByKey</code>, and turned 125&nbsp;359 trips into 3&nbsp;143 (zone, hour) rows and the top 10 routes in 16.8 s. It wrote <code>hourly.json</code> (217&nbsp;883 bytes) and <code>routes.json</code> to <code>4218-team5-results/cityflow/2025-01-15/</code>. The busiest hour was 18:00 with 10&nbsp;198 trips; the top route was Upper East Side South to Upper East Side North with 1&nbsp;055 trips (R6).</li>
   <li>Serving: <code>GET /overview</code>, reached with <code>kubectl port-forward</code>, returns the live busiest zones from Redis and the MapReduce busiest hours and top routes in one response; <code>/zones/live</code>, <code>/zones/{id}</code>, <code>/report/hourly</code> and <code>/report/routes</code> also answer (R7).</li>
 </ul>
-<p>One rough measurement, ahead of E1: at 500 events/s the two processor pods kept up (15 000 sent in 30.0 s, 15 000 counted). Each pod's 10-second stats showed event wait time of p50 0.81 to 0.86 s, p95 1.37 to 1.44 s and p99 1.51 to 1.57 s.
+<p>One rough measurement, ahead of E1: at 500 events/s the two processor pods kept up (15&nbsp;000 sent in 30.0 s, 15&nbsp;000 counted). Each pod's 10-second stats showed event wait time of p50 0.81 to 0.86 s, p95 1.37 to 1.44 s and p99 1.51 to 1.57 s.
 Most of that is the trip through OCI Streaming plus our consumer's batching: it fetches up to 500 messages or waits up to 1 s.</p>
 
 <h2>What changed since D1</h2>
@@ -59,7 +59,7 @@ Most of that is the trip through OCI Streaming plus our consumer's batching: it 
 <table>
   <tr><th>Work</th><th>Owner</th><th>Date</th></tr>
   <tr><td>Install metrics-server (OKE Basic does not ship it, so <code>kubectl top</code> and the HPA have no CPU data yet), apply the HPA (min 1, max 6, 60 % CPU)</td><td class="nw">Kaleb, Eshan</td><td class="nw">Fri 12/4</td></tr>
-  <tr><td>Lag poller (latest minus committed offset per partition every 5 s); E1 at 200, 500, 1 000 and 2 000 events/s with 2 pods, 2 runs each</td><td class="nw">Kaleb</td><td class="nw">Sat 12/5</td></tr>
+  <tr><td>Lag poller (latest minus committed offset per partition every 5 s); E1 at 200, 500, 1&nbsp;000 and 2&nbsp;000 events/s with 2 pods, 2 runs each</td><td class="nw">Kaleb</td><td class="nw">Sat 12/5</td></tr>
   <tr><td>E2: 1, 2, 3 and 6 fixed pods above the E1 limit, then the HPA with a rush-hour burst; graphs of replicas and lag over time</td><td class="nw">Kaleb, Eshan</td><td class="nw">Sun 12/6 to Mon 12/7</td></tr>
   <tr><td>Compare streaming minute counts with the MapReduce hourly counts for the same hours; API clean-up</td><td class="nw">Nirvaan</td><td class="nw">Tue 12/8</td></tr>
   <tr><td>Final report and slides; spend from Cost Analysis</td><td class="nw">All</td><td class="nw">Wed 12/9</td></tr>
@@ -74,7 +74,7 @@ Most of that is the trip through OCI Streaming plus our consumer's batching: it 
 <h2>Evidence</h2>
 <figure><img src="../evidence/07-pods-d2.png"><figcaption>Figure 1. <code>kubectl -n cityflow get pods -o wide</code> with the MapReduce Job, and the MapReduce output objects in <code>4218-team5-results</code>.</figcaption></figure>
 <figure><img src="../evidence/03-processor-logs.png"><figcaption>Figure 2. Consumer logs with real records: partition assignment, the first trips each pod counted (<code>trip_id</code>, zone, window, <code>sent_at_ms</code>, wait), and statistics.</figcaption></figure>
-<figure><img src="../evidence/05-processor-stats-500eps.png"><figcaption>Figure 3. Processor statistics while replaying 15 000 trips at 500 events/s: 0 duplicates, wait p50 about 0.85 s.</figcaption></figure>
+<figure><img src="../evidence/05-processor-stats-500eps.png"><figcaption>Figure 3. Processor statistics while replaying 15&nbsp;000 trips at 500 events/s: 0 duplicates, wait p50 about 0.85 s.</figcaption></figure>
 <figure><img src="../evidence/08-mapreduce-log.png"><figcaption>Figure 4. MapReduce Job log.</figcaption></figure>
 <figure><img src="../evidence/09-api-overview.png"><figcaption>Figure 5. <code>curl localhost:8080/overview</code> through <code>kubectl port-forward</code>: live busiest zones and the MapReduce report in one response.</figcaption></figure>
 </div>

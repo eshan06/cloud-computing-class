@@ -40,7 +40,7 @@
 
 <section class="slide">
   <h1>CityFlow: live and daily taxi analytics</h1>
-  <div class="sub">CS 4218 · Team 5 (4218-team5) · Option 1 · D2 status, Thu 12/3</div>
+  <div class="sub">Team 5 status update, December 3</div>
   <p class="big">Goal: replay a real day of NYC taxi trips through Kafka, show the busiest pickup zones minute by minute, and serve a daily report computed with MapReduce over the same trips.</p>
   <table style="margin-top:18pt">
     <tr><th>Member</th><th>Owns</th></tr>
@@ -49,8 +49,8 @@
     <tr><td class="nw">Nirvaan Nagaldinne</td><td>MapReduce job and API</td></tr>
   </table>
   <p style="margin-top:24pt">Where we are: the thin path runs end to end on real data. Autoscaling and experiments E1 and E2 come next.</p>
-  <p>Code: <code>github.com/eshan06/cloud-computing-class</code>, tag <code>checkpoint</code></p>
-  <div class="foot"><span>CS 4218 · Team 5 · CityFlow</span><span>1</span></div>
+  <p>Code: <code>github.com/eshan06/cloud-computing-class</code></p>
+  <div class="foot"><span></span><span>1</span></div>
 </section>
 
 <section class="slide">
@@ -83,7 +83,7 @@
 
     <!-- the cluster -->
     <rect class="z" x="250" y="124" width="900" height="398" rx="10"/>
-    <text class="d" x="266" y="510">OKE · 3 × A1.Flex Arm nodes · namespace cityflow</text>
+    <text class="d" x="266" y="510">OKE cluster: 3 Arm nodes, namespace cityflow</text>
 
     <rect class="b" x="290" y="160" width="220" height="76" rx="6"/><text class="t" x="304" y="192">Extract Job</text><text class="d" x="304" y="216">one day to raw bucket</text>
     <rect class="ok" x="430" y="168" width="70" height="22" rx="11"/><text class="okt" x="439" y="184">working</text>
@@ -118,7 +118,7 @@
     <path class="l" d="M975,360 L975,408"/>
     <path class="l" d="M115,484 L115,536 L1050,536 L1050,484"/>
   </svg>
-  <div class="foot"><span>CS 4218 · Team 5 · CityFlow</span><span>2</span></div>
+  <div class="foot"><span></span><span>2</span></div>
 </section>
 
 <section class="slide">
@@ -128,12 +128,12 @@
   <img class="shot" src="../evidence/09-api-overview.png">
   <p class="cap"><code>curl /overview</code>: live busiest zones from Redis and the MapReduce busiest hours and routes in one response</p>
   <div class="stats">
-    <div class="stat"><b>125 359</b><span>trips on 2025-01-15, extracted from the January file</span></div>
-    <div class="stat"><b>18 000</b><span>trips replayed at 100 and 500 events/s, all counted, 0 duplicates</span></div>
+    <div class="stat"><b>125&nbsp;359</b><span>trips on 2025-01-15, extracted from the January file</span></div>
+    <div class="stat"><b>18&nbsp;000</b><span>trips replayed at 100 and 500 events/s, all counted, 0 duplicates</span></div>
     <div class="stat"><b>16.8 s</b><span>MapReduce over the whole day, 3&nbsp;143 (zone,&nbsp;hour) rows</span></div>
     <div class="stat"><b>0.85 s</b><span>median wait at 500 events/s, p99&nbsp;1.57&nbsp;s</span></div>
   </div>
-  <div class="foot"><span>CS 4218 · Team 5 · CityFlow</span><span>3</span></div>
+  <div class="foot"><span></span><span>3</span></div>
 </section>
 
 <section class="slide">
@@ -156,7 +156,7 @@
       <p style="margin-top:18pt"><b>Also hit:</b> the starter <code>kafka_smoke.py</code> looked for the Debian CA bundle, which Cloud Shell (Oracle Linux) does not have. Our services try both locations.</p>
     </div>
   </div>
-  <div class="foot"><span>CS 4218 · Team 5 · CityFlow</span><span>4</span></div>
+  <div class="foot"><span></span><span>4</span></div>
 </section>
 
 <section class="slide">
@@ -171,7 +171,7 @@
     <tr><td class="nw">Thu 12/10</td><td>Final presentation; Eshan runs <code>terraform destroy</code> after grading</td><td class="nw">All</td></tr>
   </table>
   <p class="cap" style="margin-top:14pt; font-size:13pt">Every night Eshan pauses the node pool (<code>node_count = 0</code>) and resumes it before the next work session.</p>
-  <div class="foot"><span>CS 4218 · Team 5 · CityFlow</span><span>5</span></div>
+  <div class="foot"><span></span><span>5</span></div>
 </section>
 
 <section class="slide">
@@ -179,7 +179,7 @@
   <p class="big"><b>Risk:</b> the HPA has no CPU data. OKE Basic does not ship metrics-server, and <code>kubectl top</code> returns nothing today.</p>
   <p class="big"><b>Fallback:</b> install the official metrics-server manifest. If that is not allowed on our cluster, run E2 with fixed replica counts and scale by hand when lag passes a threshold.</p>
   <p class="big"><b>Help from the instructor:</b> confirm that installing metrics-server in the cluster is fine for R4.</p>
-  <div class="foot"><span>CS 4218 · Team 5 · CityFlow</span><span>6</span></div>
+  <div class="foot"><span></span><span>6</span></div>
 </section>
 
 </body>
