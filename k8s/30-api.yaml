@@ -1,0 +1,47 @@
+# HTTP API (R7) behind a ClusterIP Service with a readiness probe (R3).
+# Demo: kubectl -n cityflow port-forward svc/api 8080:80, then curl localhost:8080/overview
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: cityflow
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: api}
+  template:
+    metadata:
+      labels: {app: api}
+    spec:
+      imagePullSecrets:
+        - name: ocir-secret
+      containers:
+        - name: api
+          image: ord.ocir.io/axfjmzzptl5d/4218-team5/api:v1
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef: {name: cityflow-config}
+          readinessProbe:
+            httpGet: {path: /healthz, port: 8000}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 192Mi}
+            limits: {cpu: 500m, memory: 384Mi}
+          volumeMounts:
+            - {name: oci-api, mountPath: /etc/oci, readOnly: true}
+      volumes:
+        - name: oci-api
+          secret: {secretName: oci-api}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: cityflow
+spec:
+  selector: {app: api}
+  ports:
+    - port: 80
+      targetPort: 8000

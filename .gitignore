@@ -1,0 +1,32 @@
+# Identity and state: never commit (D2 checklist: git ls-files shows none of these)
+terraform.tfvars
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform/
+.terraform.lock.hcl
+*.pem
+*.key
+oci_config
+.oci/
+.env
+.env.*
+*token*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Local tool state
+.impeccable/
+
+# Local scratch
+/tmp/
+*.log

@@ -1,0 +1,29 @@
+# Non-secret settings shared by every CityFlow pod (R3: configuration from a ConfigMap).
+# Secrets are created by scripts/cloudshell_secrets.sh, never committed:
+#   kafka-auth   KAFKA_PASS (the Driver's auth token)
+#   ocir-secret  image pull secret for ord.ocir.io
+#   oci-api      /etc/oci/config + key.pem for Object Storage
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cityflow
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cityflow-config
+  namespace: cityflow
+data:
+  BOOTSTRAP: cell-1.streaming.us-chicago-1.oci.oraclecloud.com:9092
+  KAFKA_USER: asgokhale/Default/eshan.shah@vanderbilt.edu/ocid1.streampool.oc1.us-chicago-1.amaaaaaa5vud3mqazjnpnliwfdqhnmufzjlnbeulcrwprbi4d5k7djucbzfq
+  TOPIC: trips
+  GROUP: zone-processor
+  DAY: "2025-01-15"
+  SOURCE_OBJECT: nyc-tlc/yellow_tripdata_2025-01.parquet
+  OS_NAMESPACE: axfjmzzptl5d
+  DATASETS_BUCKET: 4218-datasets
+  RAW_BUCKET: 4218-team5-raw
+  RESULTS_BUCKET: 4218-team5-results
+  RESULTS_PREFIX: cityflow/2025-01-15
+  OCI_CONFIG: /etc/oci/config
+  REDIS_HOST: redis

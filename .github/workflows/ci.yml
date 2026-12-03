@@ -1,0 +1,29 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Shell scripts parse
+        run: for f in scripts/*.sh; do bash -n "$f"; done
+      - name: Kubernetes manifests parse
+        run: |
+          pip install --quiet pyyaml
+          python - <<'EOF'
+          import glob, yaml
+          for path in sorted(glob.glob("k8s/*.yaml")):
+              docs = [d for d in yaml.safe_load_all(open(path)) if d]
+              assert all("kind" in d and "metadata" in d for d in docs), path
+              print(path, [d["kind"] for d in docs])
+          EOF
