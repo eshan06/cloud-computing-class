@@ -14,7 +14,7 @@ Commits: see `git log --author=eshan06` (all commits up to tag `checkpoint`).
 
 ICA (11/19): consumer 2 of group g1 with his own auth token (partition 2, 125 of the 300 messages), the only consumer of group g2 in Experiment B (all 300 messages), and the Part 4 bucket and isolation checks.
 No commits in this repository yet as of tag `checkpoint`.
-Kaleb adds the rest of his note himself.
+Owns the zone processor, Redis, the HPA with metrics-server, and experiments E1 and E2 from here on.
 
 ## Nirvaan Nagaldinne
 
