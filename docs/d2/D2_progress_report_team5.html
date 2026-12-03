@@ -58,11 +58,11 @@ Most of that is the trip through OCI Streaming plus our consumer's batching: it 
 <h2>Plan for 12/4 to 12/10</h2>
 <table>
   <tr><th>Work</th><th>Owner</th><th>Date</th></tr>
-  <tr><td>Install metrics-server (OKE Basic does not ship it, so <code>kubectl top</code> and the HPA have no CPU data yet), apply the HPA (min 1, max 6, 60 % CPU)</td><td class="nw">Kaleb, Eshan</td><td class="nw">Thu 12/4</td></tr>
-  <tr><td>Lag poller (latest minus committed offset per partition every 5 s); E1 at 200, 500, 1 000 and 2 000 events/s with 2 pods, 2 runs each</td><td class="nw">Kaleb</td><td class="nw">Fri 12/5</td></tr>
-  <tr><td>E2: 1, 2, 3 and 6 fixed pods above the E1 limit, then the HPA with a rush-hour burst; graphs of replicas and lag over time</td><td class="nw">Kaleb, Eshan</td><td class="nw">Sat 12/6 to Sun 12/7</td></tr>
-  <tr><td>Compare streaming minute counts with the MapReduce hourly counts for the same hours; API clean-up</td><td class="nw">Nirvaan</td><td class="nw">Mon 12/8</td></tr>
-  <tr><td>Final report and slides; spend from Cost Analysis</td><td class="nw">All</td><td class="nw">Tue 12/9</td></tr>
+  <tr><td>Install metrics-server (OKE Basic does not ship it, so <code>kubectl top</code> and the HPA have no CPU data yet), apply the HPA (min 1, max 6, 60 % CPU)</td><td class="nw">Kaleb, Eshan</td><td class="nw">Fri 12/4</td></tr>
+  <tr><td>Lag poller (latest minus committed offset per partition every 5 s); E1 at 200, 500, 1 000 and 2 000 events/s with 2 pods, 2 runs each</td><td class="nw">Kaleb</td><td class="nw">Sat 12/5</td></tr>
+  <tr><td>E2: 1, 2, 3 and 6 fixed pods above the E1 limit, then the HPA with a rush-hour burst; graphs of replicas and lag over time</td><td class="nw">Kaleb, Eshan</td><td class="nw">Sun 12/6 to Mon 12/7</td></tr>
+  <tr><td>Compare streaming minute counts with the MapReduce hourly counts for the same hours; API clean-up</td><td class="nw">Nirvaan</td><td class="nw">Tue 12/8</td></tr>
+  <tr><td>Final report and slides; spend from Cost Analysis</td><td class="nw">All</td><td class="nw">Wed 12/9</td></tr>
   <tr><td>Pause the node pool every night, final presentation 12/10, <code>terraform destroy</code> after grading</td><td class="nw">Eshan</td><td class="nw">daily, 12/10</td></tr>
 </table>
 
