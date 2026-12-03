@@ -207,13 +207,28 @@ The node pool <code>4218-team5-pool1</code> came up with 3 nodes (VM.Standard.A1
   <tr><td>Kaleb Tafesse</td><td>only consumer in group g2</td><td>0, 1, 2</td><td>300 (125 + 50 + 125)</td></tr>
   <tr><td>Nirvaan Nagaldinne</td><td colspan="3">did not take part in the ICA Kafka test</td></tr>
 </table>
-<p class="todo">TO FILL after the build: images pushed to OCIR (who pushed which tag).</p>
+<p>Images: Eshan built <code>replayer</code>, <code>processor</code>, <code>api</code> and <code>mapreduce</code> for <code>linux/arm64</code> and <code>linux/amd64</code> and pushed them to OCIR as <code>ord.ocir.io/axfjmzzptl5d/4218-team5/&lt;name&gt;:v1</code> (Figure A1, top). Kaleb and Nirvaan have not pushed an image yet.</p>
 
 <h3>B. Repository</h3>
-<p class="todo">TO FILL after the build: layout tree, .gitignore, README, instructor added as collaborator.</p>
+<p>https://github.com/eshan06/cloud-computing-class (private). Collaborators: Kaleb (<code>ktaffy</code>), Nirvaan (<code>nirv-n</code>) and the instructor (<span class="todo">GitHub username still needed</span>).
+<code>.gitignore</code> keeps <code>terraform.tfvars</code>, <code>*.tfstate*</code>, <code>*.pem</code>, tokens and local tool state out of Git. The README covers the architecture, how to build and push the images, how to deploy and run each step, and how to run the tests.</p>
+<pre>services/replayer/   extract one day to the raw bucket; replay it to trips
+services/processor/  consumer group; minute windows in Redis; dedup by trip_id
+services/api/        FastAPI: /zones/live, /zones/{id}, /report/*, /overview
+jobs/mapreduce/      PySpark map + reduceByKey: zone/hour report, top routes
+k8s/                 ConfigMap, Redis, processor, API + Service, Jobs, HPA
+infra/               project.auto.tfvars (CityFlow preset + mapreduce repo)
+scripts/             build_push.sh (multi-arch), cloudshell_secrets.sh
+tests/               unit tests for each component's logic
+docs/                D1, D2, evidence screenshots, contribution notes</pre>
 
 <h3>C. First data on OKE</h3>
-<p class="todo">TO FILL after the build: replayer publishing real trips, consumer pod output, and kubectl get pods -o wide.</p>
+<p>The extract Job read the January 2025 file (59.2 MB, 3 475 226 trips) from <code>4218-datasets</code> and wrote the 125 359 trips of 2025-01-15 to <code>4218-team5-raw</code>.
+The replayer Job then published the first 3 000 trips of that day to <code>trips</code> at 100 events per second (Figure A2).
+Two processor pods in consumer group <code>zone-processor</code> split the 6 partitions as [0, 1, 2] and [3, 4, 5] and logged each real trip with its <code>sent_at_ms</code> and wait time (Figure A3). Together they counted all 3 000 trips with 0 duplicates.</p>
+<figure><img src="../evidence/01-images-and-pods.png" style="width:100%"><figcaption>Figure A1. Our four images in OCIR and <code>kubectl -n cityflow get pods -o wide</code>: API, 2 processor pods on different nodes, Redis, and the finished extract and replay Jobs.</figcaption></figure>
+<figure><img src="../evidence/02-extract-replay-logs.png" style="width:100%"><figcaption>Figure A2. Extract and replayer Job logs.</figcaption></figure>
+<figure><img src="../evidence/03-processor-logs.png" style="width:100%"><figcaption>Figure A3. Consumer pod output: partition assignment, the first real trips with send timestamp and wait time, and each pod's statistics line.</figcaption></figure>
 </div>
 
 </body>
