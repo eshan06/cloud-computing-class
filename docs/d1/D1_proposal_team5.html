@@ -28,7 +28,7 @@
 <body>
 
 <h1>CityFlow: live and daily taxi trip analytics</h1>
-<div class="meta">CS 4218 Final Project · D1 proposal · Team 5 (4218-team5) · Option 1<br>
+<div class="meta">CS 4218 final project proposal, Team 5<br>
 Repository: https://github.com/eshan06/cloud-computing-class</div>
 
 <h2>1. Team and roles</h2>
@@ -42,7 +42,7 @@ Repository: https://github.com/eshan06/cloud-computing-class</div>
 
 <h2>2. Option and goal</h2>
 <p>We chose Option 1, CityFlow. A city transportation office wants two views of taxi demand: which pickup zones are busy right now, and which hours and routes were busiest over a whole day.
-We will replay one weekday of NYC yellow-taxi trips from January 2025 (the <code>nyc-tlc</code> data in <code>4218-datasets</code>, about 100 000 trips) through Kafka, count trips per pickup zone in one-minute windows as they arrive, and keep the counts in Redis.
+We will replay one weekday of NYC yellow-taxi trips from January 2025 (the <code>nyc-tlc</code> data in <code>4218-datasets</code>, about 100,000 trips) through Kafka, count trips per pickup zone in one-minute windows as they arrive, and keep the counts in Redis.
 A MapReduce job runs over the same day to produce the daily report, and one small API serves both.
 Once the path works end to end, we use it to find how many events per second two processor pods can keep up with, and how much the HPA helps when the rate jumps.</p>
 
@@ -84,30 +84,30 @@ Once the path works end to end, we use it to find how many events per second two
   <!-- OCI Streaming -->
   <rect class="svc" x="262" y="8" width="214" height="52" rx="4"/>
   <text class="zl" x="270" y="22">OCI Streaming (Kafka API)</text>
-  <text class="t1" x="270" y="38">topic trips · 6 partitions</text>
+  <text class="t1" x="270" y="38">topic trips, 6 partitions</text>
   <text class="t2" x="270" y="52">key = pickup zone</text>
 
   <!-- OKE cluster -->
   <rect class="zone" x="160" y="78" width="414" height="266" rx="6"/>
-  <text class="zl" x="168" y="338">OKE cluster · 3 × VM.Standard.A1.Flex (Arm)</text>
+  <text class="zl" x="168" y="338">OKE cluster: 3 × VM.Standard.A1.Flex (Arm)</text>
   <rect class="box" x="176" y="106" width="140" height="48" rx="4"/>
   <text class="t1" x="184" y="124">Replayer</text>
-  <text class="t2" x="184" y="138">Job · RATE events/s</text>
+  <text class="t2" x="184" y="138">Job, RATE events/s</text>
   <text class="t2" x="184" y="149">adds sent_at to each event</text>
   <rect class="box" x="420" y="106" width="140" height="48" rx="4"/>
   <text class="t1" x="428" y="124">Zone processor</text>
-  <text class="t2" x="428" y="138">Deployment · 2 to 6 pods</text>
-  <text class="t2" x="428" y="149">consumer group · HPA</text>
+  <text class="t2" x="428" y="138">Deployment, 2 to 6 pods</text>
+  <text class="t2" x="428" y="149">consumer group, HPA</text>
   <rect class="box" x="420" y="192" width="140" height="40" rx="4"/>
   <text class="t1" x="428" y="210">Redis</text>
-  <text class="t2" x="428" y="224">redis:7-alpine · Deployment</text>
+  <text class="t2" x="428" y="224">redis:7-alpine Deployment</text>
   <rect class="box" x="420" y="276" width="140" height="48" rx="4"/>
   <text class="t1" x="428" y="294">API</text>
   <text class="t2" x="428" y="308">Deployment + Service</text>
   <text class="t2" x="428" y="319">readiness probe /healthz</text>
   <rect class="box" x="176" y="204" width="140" height="48" rx="4"/>
   <text class="t1" x="184" y="222">MapReduce job</text>
-  <text class="t2" x="184" y="236">Job · PySpark local mode</text>
+  <text class="t2" x="184" y="236">Job, PySpark local mode</text>
   <text class="t2" x="184" y="247">map + reduceByKey</text>
 
   <!-- OCIR and user -->
@@ -148,7 +148,7 @@ Settings (topic, rate, bucket names, Redis host) come from a ConfigMap, and the 
   <tr><td class="req">R1</td><td>Terraform scaffold with the <code>option1-cityflow</code> preset (repositories replayer, processor, api, loadgen; topic <code>trips</code> with 6 partitions), plus a <code>mapreduce</code> repository so the batch job also runs from our own image. Eshan applies from Cloud Shell and backs up the state to <code>4218-team5-tfstate</code> after every apply. <code>terraform destroy</code> after grading.</td></tr>
   <tr><td class="req">R2</td><td>Four Python images (replayer, processor, api, mapreduce) built with <code>docker buildx --platform linux/arm64,linux/amd64</code> and pushed to <code>ord.ocir.io/&lt;namespace&gt;/4218-team5/</code>.</td></tr>
   <tr><td class="req">R3</td><td>Replayer and MapReduce run as Jobs; processor, API and Redis as Deployments. ClusterIP Service and a <code>/healthz</code> readiness probe on the API. ConfigMap for settings, Secrets for credentials, CPU and memory requests and limits on every pod.</td></tr>
-  <tr><td class="req">R4</td><td>HorizontalPodAutoscaler on the zone processor: target 60 % CPU, min 1, max 6 (one pod per partition).</td></tr>
+  <tr><td class="req">R4</td><td>HorizontalPodAutoscaler on the zone processor: target 60% CPU, min 1, max 6 (one pod per partition).</td></tr>
   <tr><td class="req">R5</td><td>Topic <code>trips</code>, 6 partitions, read by consumer group <code>zone-processor</code> with 2 or more pods. Offsets are committed after the Redis write, so a pod that restarts can see a few events again (at-least-once). Each event has a <code>trip_id</code>; the processor adds it to a Redis set for its window and only counts the trip if the id was new, so replays are not double counted. We also count how many duplicates were skipped.</td></tr>
   <tr><td class="req">R6</td><td>PySpark RDD job with our own map and reduce functions (<code>map</code>, <code>reduceByKey</code>), run as a Kubernetes Job with Spark in local mode. Input from Object Storage, output to <code>4218-team5-results</code>: (a) trips and average fare per zone per hour, (b) the 10 most common pickup to drop-off zone pairs.</td></tr>
   <tr><td class="req">R7</td><td>FastAPI service: <code>GET /zones/live</code> and <code>GET /zones/{id}</code> from Redis, <code>GET /report/hourly</code> and <code>GET /report/routes</code> from the MapReduce output, and <code>GET /overview</code> with both in one response. Demo through <code>kubectl port-forward</code>.</td></tr>
@@ -165,11 +165,11 @@ Settings (topic, rate, bucket names, Redis host) come from a ConfigMap, and the 
 In Redis, each window is a hash <code>win:2025-01-15T08:03</code> mapping zone id to count, a set <code>seen:&lt;window&gt;</code> holds the trip ids already counted, and a sorted set <code>windows</code> keeps the windows in time order so the API can find the newest one.</p>
 
 <h2>6. Experiment plan</h2>
-<h3>E1 · Throughput and lag</h3>
-<p>We fix the processor at 2 pods with the HPA off and raise the replay rate in steps of 200, 500, 1 000 and 2 000 events per second, three minutes per step, two runs per step.
+<h3>E1: throughput and lag</h3>
+<p>We fix the processor at 2 pods with the HPA off and raise the replay rate in steps of 200, 500, 1,000 and 2,000 events per second, three minutes per step, two runs per step.
 For each step we record the processor's throughput (events counted per second, logged every 10 seconds), the consumer lag (latest offset minus committed offset, summed over the 6 partitions and polled every 5 seconds by a small script that uses the Kafka admin API), and p50, p95 and p99 of the event wait time.
 The result is the rate at which lag stops levelling off and keeps growing.</p>
-<h3>E2 · Scaling</h3>
+<h3>E2: scaling</h3>
 <p>We pick a rate above the E1 limit and run it with 1, 2, 3 and 6 processor pods at fixed replica counts, two runs each, measuring the same three numbers.
 Then we turn the HPA on (min 1, max 6) and replay a rush-hour burst: five minutes at the base rate, three minutes at three times that rate, then back down.
 We record replicas from <code>kubectl get hpa -w</code>, CPU from <code>kubectl top pods</code>, and lag over time, and plot replicas and lag on the same time axis.
@@ -210,7 +210,7 @@ The node pool <code>4218-team5-pool1</code> came up with 3 nodes (VM.Standard.A1
 <p>Images: Eshan built <code>replayer</code>, <code>processor</code>, <code>api</code> and <code>mapreduce</code> for <code>linux/arm64</code> and <code>linux/amd64</code> and pushed them to OCIR as <code>ord.ocir.io/axfjmzzptl5d/4218-team5/&lt;name&gt;:v1</code> (Figure A1, top). Kaleb and Nirvaan have not pushed an image yet.</p>
 
 <h3>B. Repository</h3>
-<p>https://github.com/eshan06/cloud-computing-class (private). Collaborators: Kaleb (<code>ktaffy</code>), Nirvaan (<code>nirv-n</code>) and the instructor (<span class="todo">GitHub username still needed</span>).
+<p>https://github.com/eshan06/cloud-computing-class is public, so the instructor can open it without an invite. Collaborators: Kaleb (<code>ktaffy</code>) and Nirvaan (<code>nirv-n</code>).
 <code>.gitignore</code> keeps <code>terraform.tfvars</code>, <code>*.tfstate*</code>, <code>*.pem</code>, tokens and local tool state out of Git. The README covers the architecture, how to build and push the images, how to deploy and run each step, and how to run the tests.</p>
 <pre>services/replayer/   extract one day to the raw bucket; replay it to trips
 services/processor/  consumer group; minute windows in Redis; dedup by trip_id
@@ -223,9 +223,9 @@ tests/               unit tests for each component's logic
 docs/                D1, D2, evidence screenshots, contribution notes</pre>
 
 <h3>C. First data on OKE</h3>
-<p>The extract Job read the January 2025 file (59.2 MB, 3 475 226 trips) from <code>4218-datasets</code> and wrote the 125 359 trips of 2025-01-15 to <code>4218-team5-raw</code>.
-The replayer Job then published the first 3 000 trips of that day to <code>trips</code> at 100 events per second (Figure A2).
-Two processor pods in consumer group <code>zone-processor</code> split the 6 partitions as [0, 1, 2] and [3, 4, 5] and logged each real trip with its <code>sent_at_ms</code> and wait time (Figure A3). Together they counted all 3 000 trips with 0 duplicates.</p>
+<p>The extract Job read the January 2025 file (59.2 MB, 3,475,226 trips) from <code>4218-datasets</code> and wrote the 125,359 trips of 2025-01-15 to <code>4218-team5-raw</code>.
+The replayer Job then published the first 3,000 trips of that day to <code>trips</code> at 100 events per second (Figure A2).
+Two processor pods in consumer group <code>zone-processor</code> split the 6 partitions as [0, 1, 2] and [3, 4, 5] and logged each real trip with its <code>sent_at_ms</code> and wait time (Figure A3). Together they counted all 3,000 trips with 0 duplicates.</p>
 <figure><img src="../evidence/01-images-and-pods.png" style="width:100%"><figcaption>Figure A1. Our four images in OCIR and <code>kubectl -n cityflow get pods -o wide</code>: API, 2 processor pods on different nodes, Redis, and the finished extract and replay Jobs.</figcaption></figure>
 <figure><img src="../evidence/02-extract-replay-logs.png" style="width:100%"><figcaption>Figure A2. Extract and replayer Job logs.</figcaption></figure>
 <figure><img src="../evidence/03-processor-logs.png" style="width:100%"><figcaption>Figure A3. Consumer pod output: partition assignment, the first real trips with send timestamp and wait time, and each pod's statistics line.</figcaption></figure>
