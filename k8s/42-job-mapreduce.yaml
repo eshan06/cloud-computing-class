@@ -1,0 +1,28 @@
+# Step 3 (after extract): Spark map/reduce over the same day -> 4218-team5-results/cityflow/2025-01-15/ (R6)
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mapreduce
+  namespace: cityflow
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: ocir-secret
+      containers:
+        - name: mapreduce
+          image: ord.ocir.io/axfjmzzptl5d/4218-team5/mapreduce:v1
+          imagePullPolicy: Always
+          envFrom:
+            - configMapRef: {name: cityflow-config}
+          resources:
+            requests: {cpu: "1", memory: 1536Mi}
+            limits: {cpu: "2", memory: 3Gi}
+          volumeMounts:
+            - {name: oci-api, mountPath: /etc/oci, readOnly: true}
+      volumes:
+        - name: oci-api
+          secret: {secretName: oci-api}

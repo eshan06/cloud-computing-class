@@ -14,7 +14,8 @@ spec:
     spec:
       containers:
         - name: redis
-          image: redis:7-alpine
+          # OKE's CRI-O rejects short names (ImageInspectError), so use the full registry path
+          image: docker.io/library/redis:7-alpine
           args: ["--save", "", "--appendonly", "no"]
           ports:
             - containerPort: 6379

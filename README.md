@@ -65,14 +65,17 @@ Deploy and run the thin path (Cloud Shell):
 kubectl apply -f k8s/00-config.yaml
 scripts/cloudshell_secrets.sh                      # oci-api, kafka-auth, ocir-secret
 kubectl apply -f k8s/10-redis.yaml -f k8s/20-processor.yaml -f k8s/30-api.yaml
-kubectl apply -f k8s/40-jobs.yaml                  # extract, replay 3000 trips at 100/s, MapReduce
+kubectl apply -f k8s/40-job-extract.yaml           # one day -> 4218-team5-raw
+kubectl -n cityflow wait --for=condition=complete job/replayer-extract --timeout=10m
+kubectl apply -f k8s/41-job-replay.yaml            # 3000 trips at 100 events/s (edit RATE/OFFSET/LIMIT)
+kubectl apply -f k8s/42-job-mapreduce.yaml         # daily report -> 4218-team5-results
 kubectl -n cityflow get pods -o wide
 kubectl -n cityflow logs deploy/processor --tail=40
 kubectl -n cityflow port-forward svc/api 8080:80 &
 curl -s localhost:8080/overview
 ```
 
-The extract Job must finish before the replayer and MapReduce Jobs read its output; if they start first they fail fast and can be re-created with `kubectl delete job replayer mapreduce -n cityflow && kubectl apply -f k8s/40-jobs.yaml`.
+To replay again, delete the finished Job first: `kubectl -n cityflow delete job replayer && kubectl apply -f k8s/41-job-replay.yaml`.
 
 Tests (no cloud access needed):
 

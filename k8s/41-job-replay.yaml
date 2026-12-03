@@ -1,0 +1,37 @@
+# Step 2 (after extract): publish that day to topic trips. RATE events/s, OFFSET first row, LIMIT rows (0 = all).
+# Re-run: kubectl -n cityflow delete job replayer; kubectl apply -f k8s/41-job-replay.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: replayer
+  namespace: cityflow
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: ocir-secret
+      containers:
+        - name: replayer
+          image: ord.ocir.io/axfjmzzptl5d/4218-team5/replayer:v1
+          imagePullPolicy: Always
+          args: ["replay"]
+          envFrom:
+            - configMapRef: {name: cityflow-config}
+          env:
+            - {name: RATE, value: "100"}
+            - {name: OFFSET, value: "0"}
+            - {name: LIMIT, value: "3000"}
+            - name: KAFKA_PASS
+              valueFrom:
+                secretKeyRef: {name: kafka-auth, key: KAFKA_PASS}
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          volumeMounts:
+            - {name: oci-api, mountPath: /etc/oci, readOnly: true}
+      volumes:
+        - name: oci-api
+          secret: {secretName: oci-api}
