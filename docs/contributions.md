@@ -19,4 +19,4 @@ Owns the zone processor, Redis, the HPA with metrics-server, and experiments E1 
 ## Nirvaan Nagaldinne
 
 No commits in this repository yet as of tag `checkpoint`.
-Nirvaan adds his own note.
+Owns the streaming vs MapReduce count comparison and the API clean-up from here on.
