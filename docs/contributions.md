@@ -18,5 +18,6 @@ Owns the zone processor, Redis, the HPA with metrics-server, and experiments E1 
 
 ## Nirvaan Nagaldinne
 
-No commits in this repository yet as of tag `checkpoint`.
+Worked side by side with Eshan on the MapReduce job and the API. Those commits went in through Eshan's GitHub account, so they show up under `eshan06` in PR #2 (`feat/cityflow-thin-path`, commit `f3ee192`).
+Routes report: the map and reduce steps that count each pickup to drop-off zone pair (`map_route`, `reduce_sum`, ranked by `route_rank` in `jobs/mapreduce/mr.py`), the Spark job that keeps the top 10 in `routes.json`, and the `GET /report/routes` endpoint in `services/api/app.py` that serves it.
 Owns the streaming vs MapReduce count comparison and the API clean-up from here on.
