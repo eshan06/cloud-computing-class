@@ -10,6 +10,7 @@
   h2 { font-size: 12pt; margin: 11pt 0 3pt; color: #1f3b63; break-after: avoid; }
   h3 { font-size: 10.5pt; margin: 7pt 0 2pt; break-after: avoid; }
   td.nw { white-space: nowrap; }
+  code.nb { white-space: nowrap; }
   .meta { color: #4a4a4a; font-size: 9.5pt; margin-bottom: 8pt; }
   p { margin: 4pt 0 6pt; }
   table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 9.5pt; break-inside: avoid; }
@@ -21,6 +22,8 @@
   figure { margin: 6pt 0 4pt; break-inside: avoid; }
   figcaption { font-size: 9pt; color: #4a4a4a; margin-top: 2pt; }
   .appendix { break-before: page; }
+  ul, ol { margin: 3pt 0 6pt 16pt; padding: 0; }
+  li { margin: 1pt 0; }
   .todo { background: #fff4cc; border: 1px dashed #c9a400; padding: 4pt 6pt; font-family: sans-serif; font-size: 9pt; }
   svg text { font-family: "Helvetica Neue", Arial, sans-serif; }
 </style>
@@ -34,17 +37,20 @@ Repository: https://github.com/eshan06/cloud-computing-class</div>
 <h2>1. Team and roles</h2>
 <table>
   <tr><th>Member</th><th>Course</th><th>Owns</th></tr>
-  <tr><td class="nw">Eshan Shah</td><td class="nw">CS 4218</td><td>Replayer, the <code>trips</code> topic, Terraform. Eshan is the Driver and keeps the Terraform state until 12/10.</td></tr>
-  <tr><td class="nw">Kaleb Tafesse</td><td class="nw">CS 4218</td><td>Zone processor, Redis, the HPA, and running experiments E1 and E2.</td></tr>
+  <tr><td class="nw">Eshan Shah</td><td class="nw">CS 4218</td><td>Replayer, the <code>trips</code> topic and Terraform. Eshan is the Driver: he runs Terraform and keeps its state file until 12/10.</td></tr>
+  <tr><td class="nw">Kaleb Tafesse</td><td class="nw">CS 4218</td><td>Zone processor, Redis, the autoscaler (HPA), and experiments E1 and E2.</td></tr>
   <tr><td class="nw">Nirvaan Nagaldinne</td><td class="nw">CS 4218</td><td>MapReduce job and the HTTP API.</td></tr>
 </table>
-<p>This follows the split suggested in the project document. Everyone reviews the parts they do not own, so each of us can explain any file in the repository.</p>
+<p>This follows the split suggested in the project document.
+Each of us also reviews the parts we do not own, so anyone on the team can explain any file in the repository.</p>
 
 <h2>2. Option and goal</h2>
-<p>We chose Option 1, CityFlow. A city transportation office wants two views of taxi demand: which pickup zones are busy right now, and which hours and routes were busiest over a whole day.
-We will replay one weekday of NYC yellow-taxi trips from January 2025 (the <code>nyc-tlc</code> data in <code>4218-datasets</code>, about 100,000 trips) through Kafka, count trips per pickup zone in one-minute windows as they arrive, and keep the counts in Redis.
-A MapReduce job runs over the same day to produce the daily report, and one small API serves both.
-Once the path works end to end, we use it to find how many events per second two processor pods can keep up with, and how much the HPA helps when the rate jumps.</p>
+<p>We chose Option 1, CityFlow.
+A city transportation office wants to know two things about taxi demand: which pickup zones are busy right now, and which hours and routes were busiest over a whole day.
+We will take one weekday of real NYC yellow-taxi trips from January 2025 (about 125,000 trips) and replay them through Kafka as if they were happening live.
+A processor counts trips per pickup zone in one-minute windows and keeps the counts in Redis.
+A MapReduce job builds the daily report from the same trips, and one small API serves both.
+Once this works, we will measure how many trips per second two processor pods can handle, and how much the autoscaler helps when traffic suddenly jumps.</p>
 
 <h2>3. Architecture</h2>
 <figure>
@@ -75,7 +81,7 @@ Once the path works end to end, we use it to find how many events per second two
   <rect class="store" x="16" y="190" width="118" height="50" rx="4"/>
   <text class="t1" x="24" y="208">4218-team5-raw</text>
   <text class="t2" x="24" y="222">one-day extract</text>
-  <text class="t2" x="24" y="234">trips/2025-01-15.parquet</text>
+  <text class="t2" x="24" y="234">2025-01-15.parquet</text>
   <rect class="store" x="16" y="276" width="118" height="50" rx="4"/>
   <text class="t1" x="24" y="294">4218-team5-results</text>
   <text class="t2" x="24" y="308">hourly.json</text>
@@ -113,16 +119,16 @@ Once the path works end to end, we use it to find how many events per second two
   <!-- OCIR and user -->
   <rect class="svc" x="588" y="106" width="126" height="60" rx="4"/>
   <text class="zl" x="596" y="120">OCIR</text>
-  <text class="t2" x="596" y="134">4218-team5/replayer</text>
-  <text class="t2" x="596" y="146">/processor, /api, /mapreduce</text>
-  <text class="t2" x="596" y="158">linux/arm64 + amd64</text>
+  <text class="t2" x="596" y="134">replayer, processor,</text>
+  <text class="t2" x="596" y="146">api, mapreduce</text>
+  <text class="t2" x="596" y="158">Arm64 + amd64</text>
   <rect class="box" x="588" y="276" width="126" height="48" rx="4"/>
   <text class="t1" x="596" y="294">Browser / curl</text>
   <text class="t2" x="596" y="308">kubectl port-forward</text>
   <text class="t2" x="596" y="319">svc/api 8080:80</text>
 
   <!-- arrows -->
-  <path class="ln" d="M75,154 L75,190"/><text class="lab" x="80" y="176">extract one day</text>
+  <path class="ln" d="M75,154 L75,190"/><text class="lab" x="80" y="170">extract</text><text class="lab" x="80" y="181">one day</text>
   <path class="ln" d="M134,206 L176,140"/>
   <path class="ln" d="M246,106 L300,60"/><text class="lab" x="220" y="70">produce</text>
   <path class="ln" d="M440,60 L480,106"/><text class="lab" x="470" y="70">consume</text>
@@ -134,72 +140,90 @@ Once the path works end to end, we use it to find how many events per second two
   <path class="ln" d="M588,300 L560,300"/>
   <path class="ln dash" d="M588,136 L560,136"/><text class="lab" x="562" y="176" transform="rotate(-90 566 176)"></text>
 </svg>
-<figcaption>Figure 1. Everything we write runs on OKE. Kafka (OCI Streaming), Object Storage and OCIR are managed OCI services created by the Terraform scaffold. Dashed arrow: OKE pulls our images from OCIR.</figcaption>
+<figcaption>Figure 1. Everything we write runs on OKE, our Kubernetes cluster. Kafka (OCI Streaming), Object Storage and the image registry (OCIR) are OCI services that the Terraform scaffold creates. Dashed arrow: OKE downloads our images from OCIR.</figcaption>
 </figure>
-<p>A small extract step (part of the replayer image) copies one day out of the January Parquet file into <code>4218-team5-raw</code>, so the stream and the MapReduce job see exactly the same trips.
-The replayer reads that file, sorts by pickup time and publishes one JSON event per trip at a fixed rate.
-The zone processor pods share one consumer group, count trips per pickup zone per one-minute window of pickup time and write the counts to Redis.
-The MapReduce job reads the same file and writes two JSON results to <code>4218-team5-results</code>, which the API loads at startup and serves next to the live counts.
-Settings (topic, rate, bucket names, Redis host) come from a ConfigMap, and the Kafka auth token and OCI API key come from Secrets.</p>
+<p>How the data moves:</p>
+<ol>
+  <li>An extract step copies one day of trips out of the shared January file into our own bucket, <code>4218-team5-raw</code>. That way the stream and the MapReduce job read exactly the same trips.</li>
+  <li>The replayer sends those trips to the Kafka topic <code>trips</code>, one JSON message per trip, in pickup-time order, at a rate we choose.</li>
+  <li>The zone processor pods share one consumer group, so Kafka splits the topic's partitions between them. They count trips per pickup zone per minute and save the counts in Redis.</li>
+  <li>The MapReduce job reads the same day and saves two reports to <code>4218-team5-results</code>.</li>
+  <li>The API returns the live counts from Redis and the reports from MapReduce.</li>
+</ol>
+<p>Settings such as the topic, rate and bucket names come from a ConfigMap.
+The Kafka password and the OCI API key come from Secrets.</p>
 
 <h2>4. Requirements map</h2>
 <table>
   <tr><th>Req.</th><th>How we meet it</th></tr>
-  <tr><td class="req">R1</td><td>Terraform scaffold with the <code>option1-cityflow</code> preset (repositories replayer, processor, api, loadgen; topic <code>trips</code> with 6 partitions), plus a <code>mapreduce</code> repository so the batch job also runs from our own image. Eshan applies from Cloud Shell and backs up the state to <code>4218-team5-tfstate</code> after every apply. <code>terraform destroy</code> after grading.</td></tr>
-  <tr><td class="req">R2</td><td>Four Python images (replayer, processor, api, mapreduce) built with <code>docker buildx --platform linux/arm64,linux/amd64</code> and pushed to <code>ord.ocir.io/&lt;namespace&gt;/4218-team5/</code>.</td></tr>
-  <tr><td class="req">R3</td><td>Replayer and MapReduce run as Jobs; processor, API and Redis as Deployments. ClusterIP Service and a <code>/healthz</code> readiness probe on the API. ConfigMap for settings, Secrets for credentials, CPU and memory requests and limits on every pod.</td></tr>
-  <tr><td class="req">R4</td><td>HorizontalPodAutoscaler on the zone processor: target 60% CPU, min 1, max 6 (one pod per partition).</td></tr>
-  <tr><td class="req">R5</td><td>Topic <code>trips</code>, 6 partitions, read by consumer group <code>zone-processor</code> with 2 or more pods. Offsets are committed after the Redis write, so a pod that restarts can see a few events again (at-least-once). Each event has a <code>trip_id</code>; the processor adds it to a Redis set for its window and only counts the trip if the id was new, so replays are not double counted. We also count how many duplicates were skipped.</td></tr>
-  <tr><td class="req">R6</td><td>PySpark RDD job with our own map and reduce functions (<code>map</code>, <code>reduceByKey</code>), run as a Kubernetes Job with Spark in local mode. Input from Object Storage, output to <code>4218-team5-results</code>: (a) trips and average fare per zone per hour, (b) the 10 most common pickup to drop-off zone pairs.</td></tr>
-  <tr><td class="req">R7</td><td>FastAPI service: <code>GET /zones/live</code> and <code>GET /zones/{id}</code> from Redis, <code>GET /report/hourly</code> and <code>GET /report/routes</code> from the MapReduce output, and <code>GET /overview</code> with both in one response. Demo through <code>kubectl port-forward</code>.</td></tr>
-  <tr><td class="req">R8</td><td>Experiments E1 and E2 below, 2 runs per setting, with p50, p95 and p99 of event wait time and plots of lag and replicas over time.</td></tr>
-  <tr><td class="req">R9</td><td><code>node_count = 0</code> whenever nobody is working, always over Thanksgiving. Spend from Cost Analysis goes in the final report, and everything is destroyed after grading.</td></tr>
+  <tr><td class="req">R1</td><td>We use the course Terraform scaffold with the CityFlow preset, which creates our image repositories and the <code>trips</code> topic with 6 partitions. We add one more repository, <code>mapreduce</code>, so the batch job also runs from our own image. Eshan runs Terraform from Cloud Shell, backs up the state file after every change, and deletes everything with <code>terraform destroy</code> after grading.</td></tr>
+  <tr><td class="req">R2</td><td>Four Python images (replayer, processor, api and mapreduce), each built for both Arm and x86 with <code class="nb">docker buildx</code> and pushed to our team's OCIR repositories.</td></tr>
+  <tr><td class="req">R3</td><td>The replayer and MapReduce run once, as Jobs. The processor, API and Redis run all the time, as Deployments. The API sits behind a Service and has a health check (a readiness probe on <code>/healthz</code>), so it only gets requests once it is ready. Settings come from a ConfigMap, passwords from Secrets, and every pod has CPU and memory requests and limits.</td></tr>
+  <tr><td class="req">R4</td><td>An autoscaler (HorizontalPodAutoscaler, or HPA) on the zone processor adds pods when average CPU goes above 60%: at least 1 pod, at most 6 (one per partition).</td></tr>
+  <tr><td class="req">R5</td><td>Topic <code>trips</code> with 6 partitions, read by consumer group <code>zone-processor</code> with 2 or more pods. A pod saves a count in Redis before it tells Kafka the message is done (commits the offset). If a pod restarts, it may see a few trips again, but it never loses one (at-least-once). To avoid counting a repeat, the processor remembers each <code>trip_id</code> in its window and skips ids it has already seen. It also counts how many repeats it skipped.</td></tr>
+  <tr><td class="req">R6</td><td>A PySpark job with our own map and reduce functions (<code>map</code>, <code>reduceByKey</code>), run as a Kubernetes Job. It reads the day from Object Storage and writes two reports to <code>4218-team5-results</code>: (a) trips and average fare per zone per hour, and (b) the 10 most common pickup to drop-off zone pairs.</td></tr>
+  <tr><td class="req">R7</td><td>A FastAPI service. <code class="nb">GET /zones/live</code> and <code class="nb">GET /zones/{id}</code> return live counts from Redis. <code class="nb">GET /report/hourly</code> and <code class="nb">GET /report/routes</code> return the MapReduce reports. <code class="nb">GET /overview</code> returns both in one response. For the demo we reach it with <code class="nb">kubectl port-forward</code>.</td></tr>
+  <tr><td class="req">R8</td><td>Experiments E1 and E2 (section 6), with 2 runs per setting. We report the median, 95th and 99th percentile (p50, p95, p99) of each trip's wait time, and plot lag and pod count over time.</td></tr>
+  <tr><td class="req">R9</td><td>We pause the cluster (<code>node_count = 0</code>) whenever nobody is working, and always over Thanksgiving. The final report lists our spend from OCI Cost Analysis, and we delete everything after grading.</td></tr>
 </table>
 
 <h2>5. Event format</h2>
-<p>CityFlow has one topic. Each message on <code>trips</code> is one trip, keyed by its pickup zone (here <code>"161"</code>), so all trips from a zone land on the same partition and are counted by the same pod.</p>
-<pre>{"trip_id": "20250115-004213", "pickup_ts": "2025-01-15T08:03:12", "dropoff_ts": "2025-01-15T08:19:40",
- "pu_zone": 161, "do_zone": 237, "passengers": 1, "distance_mi": 2.1, "fare": 14.2, "total": 21.64,
+<p>CityFlow has one topic, <code>trips</code>.
+Each message is one trip, and its key is the pickup zone (here <code>"161"</code>).
+Kafka sends every message with the same key to the same partition, so all trips from one zone are counted by the same pod.</p>
+<pre>{"trip_id": "20250115-004213",
+ "pickup_ts": "2025-01-15T08:03:12", "dropoff_ts": "2025-01-15T08:19:40",
+ "pu_zone": 161, "do_zone": 237, "passengers": 1,
+ "distance_mi": 2.1, "fare": 14.2, "total": 21.64,
  "sent_at_ms": 1796306731482}</pre>
-<p><code>sent_at_ms</code> is the replayer's clock when it sends the event. The processor logs <code>now - sent_at_ms</code> as the event's wait time, which is what E1 and E2 measure.
-In Redis, each window is a hash <code>win:2025-01-15T08:03</code> mapping zone id to count, a set <code>seen:&lt;window&gt;</code> holds the trip ids already counted, and a sorted set <code>windows</code> keeps the windows in time order so the API can find the newest one.</p>
+<p><code>sent_at_ms</code> is the time the replayer sent the trip.
+When the processor counts the trip, it logs the difference (now minus <code>sent_at_ms</code>) as the trip's wait time, which is what E1 and E2 measure.
+In Redis, each minute has a hash <code>win:2025-01-15T08:03</code> that maps zone id to count.
+A set <code>seen:&lt;window&gt;</code> holds the trip ids already counted in that minute, and a sorted set <code>windows</code> lists the minutes in order, so the API can find the newest one.</p>
 
 <h2>6. Experiment plan</h2>
-<h3>E1: throughput and lag</h3>
-<p>We fix the processor at 2 pods with the HPA off and raise the replay rate in steps of 200, 500, 1,000 and 2,000 events per second, three minutes per step, two runs per step.
-For each step we record the processor's throughput (events counted per second, logged every 10 seconds), the consumer lag (latest offset minus committed offset, summed over the 6 partitions and polled every 5 seconds by a small script that uses the Kafka admin API), and p50, p95 and p99 of the event wait time.
-The result is the rate at which lag stops levelling off and keeps growing.</p>
-<h3>E2: scaling</h3>
-<p>We pick a rate above the E1 limit and run it with 1, 2, 3 and 6 processor pods at fixed replica counts, two runs each, measuring the same three numbers.
-Then we turn the HPA on (min 1, max 6) and replay a rush-hour burst: five minutes at the base rate, three minutes at three times that rate, then back down.
-We record replicas from <code>kubectl get hpa -w</code>, CPU from <code>kubectl top pods</code>, and lag over time, and plot replicas and lag on the same time axis.
-The write-up explains why a 7th pod would sit idle: the topic has 6 partitions, and each partition is read by at most one pod in the group.</p>
+<h3>E1: how fast can 2 pods go?</h3>
+<p>We fix the processor at 2 pods with the autoscaler off.
+We replay at 200, 500, 1,000 and 2,000 trips per second, three minutes per step and two runs per step, and record three numbers:</p>
+<ul>
+  <li>throughput: trips counted per second, logged every 10 seconds;</li>
+  <li>lag: messages waiting in Kafka that no pod has read yet, summed over the 6 partitions and checked every 5 seconds by a small script;</li>
+  <li>wait time: p50, p95 and p99.</li>
+</ul>
+<p>The answer is the rate where lag stops levelling off and keeps growing, because 2 pods can no longer keep up.</p>
+<h3>E2: how much does adding pods help?</h3>
+<p>We pick a rate above the E1 limit and run it with 1, 2, 3 and 6 fixed pods, two runs each, measuring the same three numbers.
+Then we turn the autoscaler on (1 to 6 pods) and replay a rush hour: five minutes at the normal rate, three minutes at three times that rate, then back down.
+We record the pod count (<code class="nb">kubectl get hpa -w</code>), CPU (<code class="nb">kubectl top pods</code>) and lag, and plot pods and lag on the same timeline.
+We expect a 7th pod to do nothing: the topic has 6 partitions, and each partition is read by only one pod in the group.</p>
 
 <h2>7. Plan to D2, and risks</h2>
 <table>
   <tr><th>Work</th><th>Owner</th><th>Target</th></tr>
-  <tr><td>Switch Terraform to the CityFlow preset, bring the node pool back to 3, back up the state</td><td>Eshan</td><td>Mon 11/30</td></tr>
-  <tr><td>Repository layout, README, <code>.gitignore</code>, manifests folder</td><td>Eshan</td><td>Mon 11/30</td></tr>
-  <tr><td>Extract step and replayer image publishing real trips to <code>trips</code></td><td>Eshan</td><td>Tue 12/1</td></tr>
-  <tr><td>Zone processor and Redis on OKE, two pods in one consumer group</td><td>Kaleb</td><td>Tue 12/1</td></tr>
-  <tr><td>MapReduce job run once on the day's file, output in the results bucket</td><td>Nirvaan</td><td>Wed 12/2</td></tr>
-  <tr><td>API serving <code>/zones/live</code> and <code>/report/hourly</code></td><td>Nirvaan</td><td>Wed 12/2</td></tr>
-  <tr><td>Progress report, status slides, tag <code>checkpoint</code></td><td>All</td><td>Thu 12/3</td></tr>
+  <tr><td>Switch Terraform to the CityFlow preset, bring back 3 nodes, back up the state</td><td class="nw">Eshan</td><td class="nw">Mon 11/30</td></tr>
+  <tr><td>Repository layout, README, <code>.gitignore</code>, manifests folder</td><td class="nw">Eshan</td><td class="nw">Mon 11/30</td></tr>
+  <tr><td>Extract step, and a replayer image that sends real trips to <code>trips</code></td><td class="nw">Eshan</td><td class="nw">Tue 12/1</td></tr>
+  <tr><td>Zone processor and Redis on OKE, two pods in one consumer group</td><td class="nw">Kaleb</td><td class="nw">Tue 12/1</td></tr>
+  <tr><td>MapReduce job run once on the day's file, with its output in the results bucket</td><td class="nw">Nirvaan</td><td class="nw">Wed 12/2</td></tr>
+  <tr><td>API serving <code>/zones/live</code> and <code>/report/hourly</code></td><td class="nw">Nirvaan</td><td class="nw">Wed 12/2</td></tr>
+  <tr><td>Progress report, status slides, tag <code>checkpoint</code></td><td class="nw">All</td><td class="nw">Thu 12/3</td></tr>
 </table>
-<p><b>Risk 1: we cannot push enough events to stress the processor.</b>
-OCI Streaming limits how fast each partition takes writes, and a single Python producer may top out before two processor pods fall behind.
-Fallback: batch and compress in the producer (<code>linger.ms</code>, <code>compression.type</code>), run two replayer pods that each send half of the zones, and if that is still not enough, lower the processor's CPU limit so its ceiling sits inside the range we can reach.</p>
+<p><b>Risk 1: we cannot send trips fast enough to overload the processor.</b>
+OCI Streaming limits how fast each partition accepts writes, and one Python replayer may hit its own limit before 2 processor pods fall behind.
+Fallback: send bigger, compressed batches (<code>linger.ms</code>, <code>compression.type</code>), and run two replayer pods that each send half of the zones.
+If that is still not enough, we give the processor less CPU so it reaches its limit sooner.</p>
 <p><b>Risk 2: Spark on the Arm nodes.</b>
-Reading Parquet straight from Object Storage needs the OCI HDFS connector, and the A1 nodes have 12 GB each.
-Fallback: the Job downloads the one-day file to local disk first and runs Spark in local mode on it. If the Spark image gives us trouble on Arm, R6 also allows a mapper and reducer pair in plain Python, which we would use instead.</p>
+Reading Parquet straight from Object Storage needs an extra connector (the OCI HDFS connector), and each node has only 12 GB of memory.
+Fallback: the Job first downloads the one-day file to its own disk and runs Spark in local mode, on a single machine.
+If Spark still gives us trouble on Arm, R6 also allows a mapper and reducer in plain Python, which we would use instead.</p>
 
 <div class="appendix">
 <h2>Appendix: initial work</h2>
 
 <h3>A. ICA evidence</h3>
-<p>The scaffold was applied from Eshan's Cloud Shell on 11/17: <code>Apply complete! Resources: 23 added, 0 changed, 0 destroyed.</code>
-The node pool <code>4218-team5-pool1</code> came up with 3 nodes (VM.Standard.A1.Flex, 2 OCPU, 12 GB), all Active, and the state was backed up to <code>4218-team5-tfstate</code>.</p>
-<p>Kafka consumer-group test (ICA, 11/19), each member using their own auth token. 300 messages were produced to <code>events</code> (3 partitions).</p>
+<p>On 11/17, Eshan applied the Terraform scaffold from Cloud Shell: <code>Apply complete! Resources: 23 added, 0 changed, 0 destroyed.</code>
+The node pool <code>4218-team5-pool1</code> came up with 3 nodes (VM.Standard.A1.Flex, 2 OCPU and 12 GB each), all Active, and the state file was backed up to <code>4218-team5-tfstate</code>.</p>
+<p>Kafka consumer-group test (ICA, 11/19), each member using their own auth token. We produced 300 messages to the topic <code>events</code>, which has 3 partitions.</p>
 <table>
   <tr><th>Who</th><th>Role</th><th>Partitions</th><th>Messages</th></tr>
   <tr><td>Eshan Shah</td><td>producer, and consumer 1 in group g1</td><td>0, 1</td><td>produced 300; consumed 175 (125 + 50)</td></tr>
@@ -207,11 +231,12 @@ The node pool <code>4218-team5-pool1</code> came up with 3 nodes (VM.Standard.A1
   <tr><td>Kaleb Tafesse</td><td>only consumer in group g2</td><td>0, 1, 2</td><td>300 (125 + 50 + 125)</td></tr>
   <tr><td>Nirvaan Nagaldinne</td><td colspan="3">did not take part in the ICA Kafka test</td></tr>
 </table>
-<p>Images: Eshan built <code>replayer</code>, <code>processor</code>, <code>api</code> and <code>mapreduce</code> for <code>linux/arm64</code> and <code>linux/amd64</code> and pushed them to OCIR as <code>ord.ocir.io/axfjmzzptl5d/4218-team5/&lt;name&gt;:v1</code> (Figure A1, top). Kaleb and Nirvaan have not pushed an image yet.</p>
+<p>Images: Eshan built <code>replayer</code>, <code>processor</code>, <code>api</code> and <code>mapreduce</code> for Arm and x86 and pushed them to OCIR as <code>ord.ocir.io/axfjmzzptl5d/4218-team5/&lt;name&gt;:v1</code> (Figure A1, top). Kaleb and Nirvaan have not pushed an image yet.</p>
 
 <h3>B. Repository</h3>
-<p>https://github.com/eshan06/cloud-computing-class is public, so the instructor can open it without an invite. Collaborators: Kaleb (<code>ktaffy</code>) and Nirvaan (<code>nirv-n</code>).
-<code>.gitignore</code> keeps <code>terraform.tfvars</code>, <code>*.tfstate*</code>, <code>*.pem</code>, tokens and local tool state out of Git. The README covers the architecture, how to build and push the images, how to deploy and run each step, and how to run the tests.</p>
+<p>https://github.com/eshan06/cloud-computing-class is public, so the instructor can open it without an invite. Kaleb (<code>ktaffy</code>) and Nirvaan (<code>nirv-n</code>) are collaborators.
+<code>.gitignore</code> keeps secrets and state out of Git: <code>terraform.tfvars</code>, <code>*.tfstate*</code>, <code>*.pem</code>, tokens and local tool files.
+The README explains the architecture, how to build and push the images, how to deploy and run each step, and how to run the tests.</p>
 <pre>services/replayer/   extract one day to the raw bucket; replay it to trips
 services/processor/  consumer group; minute windows in Redis; dedup by trip_id
 services/api/        FastAPI: /zones/live, /zones/{id}, /report/*, /overview
@@ -223,12 +248,13 @@ tests/               unit tests for each component's logic
 docs/                D1, D2, evidence screenshots, contribution notes</pre>
 
 <h3>C. First data on OKE</h3>
-<p>The extract Job read the January 2025 file (59.2 MB, 3,475,226 trips) from <code>4218-datasets</code> and wrote the 125,359 trips of 2025-01-15 to <code>4218-team5-raw</code>.
-The replayer Job then published the first 3,000 trips of that day to <code>trips</code> at 100 events per second (Figure A2).
-Two processor pods in consumer group <code>zone-processor</code> split the 6 partitions as [0, 1, 2] and [3, 4, 5] and logged each real trip with its <code>sent_at_ms</code> and wait time (Figure A3). Together they counted all 3,000 trips with 0 duplicates.</p>
-<figure><img src="../evidence/01-images-and-pods.png" style="width:100%"><figcaption>Figure A1. Our four images in OCIR and <code>kubectl -n cityflow get pods -o wide</code>: API, 2 processor pods on different nodes, Redis, and the finished extract and replay Jobs.</figcaption></figure>
+<p>The extract Job read the January 2025 file (59.2 MB, 3,475,226 trips) from <code>4218-datasets</code> and saved the 125,359 trips of 1/15/2025 to <code>4218-team5-raw</code>.
+The replayer Job then sent the first 3,000 trips of that day to <code>trips</code>, at 100 per second (Figure A2).
+Two processor pods in consumer group <code>zone-processor</code> took 3 partitions each and logged each real trip with its send time and wait time (Figure A3).
+Together they counted all 3,000 trips, and no trip was counted twice.</p>
+<figure><img src="../evidence/01-images-and-pods.png" style="width:100%"><figcaption>Figure A1. Our four images in OCIR, and <code>kubectl -n cityflow get pods -o wide</code>: the API, 2 processor pods on different nodes, Redis, and the finished extract and replay Jobs.</figcaption></figure>
 <figure><img src="../evidence/02-extract-replay-logs.png" style="width:100%"><figcaption>Figure A2. Extract and replayer Job logs.</figcaption></figure>
-<figure><img src="../evidence/03-processor-logs.png" style="width:100%"><figcaption>Figure A3. Consumer pod output: partition assignment, the first real trips with send timestamp and wait time, and each pod's statistics line.</figcaption></figure>
+<figure><img src="../evidence/03-processor-logs.png" style="width:100%"><figcaption>Figure A3. Processor pod output: the partitions each pod got, the first real trips with their send time and wait time, and each pod's statistics.</figcaption></figure>
 </div>
 
 </body>
