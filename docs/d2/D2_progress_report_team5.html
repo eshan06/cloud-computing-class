@@ -21,7 +21,8 @@
   figure { margin: 6pt 0 8pt; break-inside: avoid; }
   figure img { width: 100%; border: 1px solid #dde1e6; }
   figcaption { font-size: 9pt; color: #4a4a4a; margin-top: 2pt; }
-  .evidence { break-before: page; }
+  .evidence figure { margin: 4pt 0 5pt; }
+  .evidence figcaption { margin-top: 1pt; }
 </style>
 </head>
 <body>
@@ -33,7 +34,7 @@ Code at this checkpoint: https://github.com/eshan06/cloud-computing-class/tree/c
 <h2>What works now</h2>
 <p>Our thin path works from start to finish on real taxi data.
 Everything runs on our Kubernetes cluster on OCI (OKE, 3 Arm nodes).
-Screenshots of each step are on the last page.</p>
+Screenshots are at the end of this report.</p>
 <ul>
   <li><b>Infrastructure (R1).</b> We created the cloud resources with the course Terraform scaffold and the CityFlow preset, plus one extra image repository for the MapReduce job.</li>
   <li><b>Containers (R2).</b> Each of our four programs (replayer, processor, API and MapReduce) runs from its own image in our OCI registry, built for both Arm and x86.</li>
@@ -62,7 +63,7 @@ Most of that wait is the trip through OCI Streaming, plus our processor reading 
   <tr><th>Work</th><th>Owner</th><th>Date</th></tr>
   <tr><td>Install metrics-server, the add-on that reports CPU use, then turn on the autoscaler (HPA): 1 to 6 processor pods, aiming for 60% CPU</td><td class="nw">Kaleb, Eshan</td><td class="nw">Fri 12/4</td></tr>
   <tr><td>Measure lag (messages waiting in each partition) every 5 s. Run E1 at 200, 500, 1,000 and 2,000 trips per second with 2 pods, twice each</td><td class="nw">Kaleb</td><td class="nw">Sat 12/5</td></tr>
-  <tr><td>Run E2: 1, 2, 3 and 6 fixed pods at a rate that 2 pods cannot keep up with, then the HPA with a rush-hour burst. Graph pods and lag over time</td><td class="nw">Kaleb, Eshan</td><td class="nw">Sun 12/6 to Mon 12/7</td></tr>
+  <tr><td>Run E2 twice: 1, 2, 3 and 6 fixed pods at a rate that overloads 2 pods, then the HPA with a rush-hour burst. Graph pods and lag over time</td><td class="nw">Kaleb, Eshan</td><td class="nw">Sun 12/6 to Mon 12/7</td></tr>
   <tr><td>Check that the streaming counts per minute add up to the MapReduce counts per hour; clean up the API</td><td class="nw">Nirvaan</td><td class="nw">Tue 12/8</td></tr>
   <tr><td>Final report and slides, with our cost from OCI Cost Analysis</td><td class="nw">All</td><td class="nw">Wed 12/9</td></tr>
   <tr><td>Pause the cluster every night, present on 12/10, delete everything with <code>terraform destroy</code> after grading</td><td class="nw">Eshan</td><td class="nw">daily, 12/10</td></tr>
@@ -78,9 +79,7 @@ If one replayer cannot go faster, we will send bigger batches, run two replayers
 <h2>Evidence</h2>
 <figure><img src="../evidence/07-pods-d2.png"><figcaption>Figure 1. Our pods on OKE, including the finished MapReduce Job, and the MapReduce results saved in Object Storage.</figcaption></figure>
 <figure><img src="../evidence/03-processor-logs.png"><figcaption>Figure 2. Processor logs on real trips: the partitions each pod got, the first trips it counted, and its statistics.</figcaption></figure>
-<figure><img src="../evidence/05-processor-stats-500eps.png"><figcaption>Figure 3. Processor statistics while replaying 15,000 trips at 500 per second: no duplicates, median wait about 0.85 s.</figcaption></figure>
-<figure><img src="../evidence/08-mapreduce-log.png"><figcaption>Figure 4. MapReduce Job log.</figcaption></figure>
-<figure><img src="../evidence/09-api-overview.png"><figcaption>Figure 5. <code>GET /overview</code>: the live busiest zones and the MapReduce report in one response.</figcaption></figure>
+<figure><img src="../evidence/09-api-overview.png"><figcaption>Figure 3. <code>GET /overview</code>: the live busiest zones and the MapReduce report in one response.</figcaption></figure>
 </div>
 
 </body>
