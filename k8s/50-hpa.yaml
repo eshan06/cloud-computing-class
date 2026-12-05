@@ -1,5 +1,7 @@
 # R4, for experiment E2 (not applied for D2). Max 6 because trips has 6 partitions:
 # a 7th consumer in the group would get no partition.
+# Needs metrics-server (not included in OKE Basic); install steps are in the README.
+# Delete this HPA before E1, which needs exactly 2 pods.
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
