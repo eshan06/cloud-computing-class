@@ -22,6 +22,11 @@ Installed metrics-server v0.9.1 (the official `components.yaml`, unchanged) in `
 Applied `k8s/50-hpa.yaml` (1 to 6 processor pods, 60% CPU target). `kubectl get hpa` shows `cpu: 0%/60%`, so the HPA can read CPU.
 These were changes to the running cluster, so there are no commits for them. Because the pool was scaled in the console, Eshan's Terraform `node_count` has to be set to match.
 
+12/9: lag measurement and E1 (R8).
+Wrote the lag monitor in `services/lagmon/` with its Job `k8s/43-job-lagmon.yaml`. Every 5 s it reads the newest offset and the processors' committed offset of each of the 6 partitions of `trips` and prints the lag, without joining the consumer group. Unit tests are in `tests/test_lag.py`.
+Wrote `scripts/e1.sh` and `scripts/e1_summary.py`. They run E1 at 200, 500, 1,000 and 2,000 trips per second with 2 processor pods and the HPA off, twice each, and save the lag samples and wait time percentiles of each run in `docs/experiments/e1/`.
+The E1 runs are next, once the cluster is free.
+
 ## Nirvaan Nagaldinne
 
 Worked side by side with Eshan on the MapReduce job and the API. Those commits went in through Eshan's GitHub account, so they show up under `eshan06` in PR #2 (`feat/cityflow-thin-path`, commit `f3ee192`).

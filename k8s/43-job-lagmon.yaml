@@ -1,0 +1,35 @@
+# lag monitor job for E1 and E2
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: lagmon
+  namespace: cityflow
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: ocir-secret
+      containers:
+        - name: lagmon
+          image: ord.ocir.io/axfjmzzptl5d/4218-team5/processor:v1
+          command: ["python", "-u", "/lagmon/lagmon.py"]
+          envFrom:
+            - configMapRef: {name: cityflow-config}
+          env:
+            - {name: RUN_ID, value: "manual"}
+            - {name: EVERY_S, value: "5"}
+            - {name: MAX_S, value: "900"}
+            - name: KAFKA_PASS
+              valueFrom:
+                secretKeyRef: {name: kafka-auth, key: KAFKA_PASS}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 200m, memory: 256Mi}
+          volumeMounts:
+            - {name: code, mountPath: /lagmon, readOnly: true}
+      volumes:
+        - name: code
+          configMap: {name: lagmon}
