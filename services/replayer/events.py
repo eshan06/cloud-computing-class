@@ -18,9 +18,35 @@ TRIP_COLUMNS = [
 ]
 
 
-def trip_id(day, index):
-    """Stable id for the index-th trip of a day, e.g. ("2025-01-15", 4213) -> "20250115-004213"."""
+def trip_id(day, index, run=""):
+    """Stable id for the index-th trip of a day, e.g. ("2025-01-15", 4213) -> "20250115-004213".
+
+    Experiment runs pass a run name, so every run has its own ids even when it sends the
+    same day more than once: ("2025-01-15", 4213, "e1-r1-500") -> "e1-r1-500-20250115-0004213".
+    """
+    if run:
+        return "%s-%s-%07d" % (run, day.replace("-", ""), index)
     return "%s-%06d" % (day.replace("-", ""), index)
+
+
+def parse_profile(spec):
+    """Rate profile "180:500,60:1500" -> [(180.0, 500.0), (60.0, 1500.0)]: seconds at events/s.
+
+    Used by experiment runs; an empty spec means "no profile" and returns [].
+    """
+    segments = []
+    for part in (spec or "").split(","):
+        part = part.strip()
+        if not part:
+            continue
+        try:
+            secs, rate = (float(x) for x in part.split(":"))
+        except ValueError:
+            raise ValueError("bad profile segment %r, expected <seconds>:<events per second>" % part)
+        if secs <= 0 or rate <= 0:
+            raise ValueError("profile segment %r must have positive seconds and rate" % part)
+        segments.append((secs, rate))
+    return segments
 
 
 def _iso(ts):
@@ -38,10 +64,10 @@ def _num(value, default=0.0):
     return default if math.isnan(value) else value
 
 
-def make_event(row, day, index, sent_at_ms):
+def make_event(row, day, index, sent_at_ms, run=""):
     """One trip row (dict of TRIP_COLUMNS) -> the JSON-ready event published to `trips`."""
     return {
-        "trip_id": trip_id(day, index),
+        "trip_id": trip_id(day, index, run),
         "pickup_ts": _iso(row["tpep_pickup_datetime"]),
         "dropoff_ts": _iso(row["tpep_dropoff_datetime"]),
         "pu_zone": int(row["PULocationID"]),

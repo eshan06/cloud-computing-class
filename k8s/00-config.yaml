@@ -17,7 +17,9 @@ data:
   BOOTSTRAP: cell-1.streaming.us-chicago-1.oci.oraclecloud.com:9092
   KAFKA_USER: asgokhale/Default/eshan.shah@vanderbilt.edu/ocid1.streampool.oc1.us-chicago-1.amaaaaaa5vud3mqazjnpnliwfdqhnmufzjlnbeulcrwprbi4d5k7djucbzfq
   TOPIC: trips
-  GROUP: zone-processor
+  # Was zone-processor until 12/9: after the node pool went to 0 with the consumers still in that group,
+  # OCI Streaming answered every JoinGroup for it with "Not coordinator" (a new group worked at once).
+  GROUP: zone-processor-v2
   DAY: "2025-01-15"
   SOURCE_OBJECT: nyc-tlc/yellow_tripdata_2025-01.parquet
   OS_NAMESPACE: axfjmzzptl5d

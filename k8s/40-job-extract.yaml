@@ -14,7 +14,7 @@ spec:
         - name: ocir-secret
       containers:
         - name: extract
-          image: ord.ocir.io/axfjmzzptl5d/4218-team5/replayer:v1
+          image: ord.ocir.io/axfjmzzptl5d/4218-team5/replayer:v2
           imagePullPolicy: Always
           args: ["extract"]
           envFrom:

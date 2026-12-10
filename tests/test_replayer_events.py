@@ -5,7 +5,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "services", "replayer"))
 
-from events import Pacer, make_event, trip_id  # noqa: E402
+from events import Pacer, make_event, parse_profile, trip_id  # noqa: E402
 
 ROW = {
     "tpep_pickup_datetime": dt.datetime(2025, 1, 15, 8, 3, 12, 500000),
@@ -23,6 +23,21 @@ class TripIdTest(unittest.TestCase):
     def test_matches_the_d1_event_example(self):
         # D1 section 5 shows trip 4213 of 2025-01-15 as "20250115-004213".
         self.assertEqual(trip_id("2025-01-15", 4213), "20250115-004213")
+
+    def test_experiment_runs_get_their_own_ids(self):
+        self.assertEqual(trip_id("2025-01-15", 4213, "e1-500-r1-p0"), "e1-500-r1-p0-20250115-0004213")
+        self.assertNotEqual(trip_id("2025-01-15", 7, "e1-500-r1"), trip_id("2025-01-15", 7, "e1-500-r2"))
+
+
+class ProfileTest(unittest.TestCase):
+    def test_parse(self):
+        self.assertEqual(parse_profile("240:500, 180:1500"), [(240.0, 500.0), (180.0, 1500.0)])
+        self.assertEqual(parse_profile(""), [])
+
+    def test_rejects_bad_segments(self):
+        for bad in ("180", "180:0", "x:5", "-1:5"):
+            with self.assertRaises(ValueError):
+                parse_profile(bad)
 
 
 class MakeEventTest(unittest.TestCase):

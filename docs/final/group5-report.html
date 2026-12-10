@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CityFlow final report - Team 5</title>
+<style>
+  @page { size: Letter; margin: 0.6in 0.7in; }
+  body { font-family: "Charter", "Georgia", serif; font-size: 10pt; line-height: 1.34; color: #1d1d1f; }
+  h1 { font-size: 17pt; margin: 0 0 2pt; color: #1f3b63; }
+  h2 { font-size: 12.5pt; margin: 13pt 0 4pt; color: #1f3b63; break-after: avoid; }
+  h3 { font-size: 10.5pt; margin: 9pt 0 3pt; color: #1f3b63; break-after: avoid; }
+  .meta { color: #4a4a4a; font-size: 9.5pt; margin-bottom: 8pt; }
+  p { margin: 4pt 0 6pt; }
+  ul { margin: 3pt 0 6pt 16pt; padding: 0; }
+  li { margin: 1.5pt 0; }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 9pt; break-inside: avoid; }
+  th, td { border: 1px solid #c9ced6; padding: 2.5pt 5pt; text-align: left; vertical-align: top; }
+  th { background: #eef2f7; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  td.nw { white-space: nowrap; }
+  code { font-family: "Menlo", "SF Mono", monospace; font-size: 8.4pt; }
+  pre { font-family: "Menlo", "SF Mono", monospace; font-size: 8pt; background: #f6f7f9; border: 1px solid #dde1e6; padding: 5pt 7pt; margin: 4pt 0 8pt; white-space: pre-wrap; break-inside: avoid; }
+  figure { margin: 6pt 0 8pt; break-inside: avoid; }
+  figure img { width: 100%; }
+  figcaption { font-size: 8.8pt; color: #4a4a4a; margin-top: 2pt; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; break-inside: avoid; }
+  .pair figure { margin: 4pt 0 6pt; }
+  .shot img { border: 1px solid #dde1e6; }
+  .todo { background: #fff3c4; padding: 0 2pt; }
+  .disclosure { border: 1.5px dashed #c8561c; padding: 6pt 8pt; background: #fffaf6; }
+  .pb { break-before: page; }
+</style>
+</head>
+<body>
+
+<h1>CityFlow: live and daily taxi analytics on OCI</h1>
+<div class="meta">CS 4218 final project, Team 5 (4218-team5), Option 1 CityFlow.
+Eshan Shah, Kaleb Tafesse, Nirvaan Nagaldinne.<br>
+Code: https://github.com/eshan06/cloud-computing-class (Git tag <code>final</code>).</div>
+
+<h2>1. Goal</h2>
+<p>CityFlow replays one real day of New York yellow-taxi trips (Wednesday 2025-01-15, 125,359 trips) through Kafka as if they were happening live.
+A consumer group on Kubernetes counts trips per pickup zone per minute, and an HTTP API serves the busiest zones right now next to a daily report (busiest hours, top routes) that a MapReduce job computes over the same trips.
+We wanted to find out how fast this pipeline can go on our small cluster, what limits it, and whether adding pods, by hand or with an autoscaler, removes that limit.</p>
+
+<h2>2. Architecture</h2>
+<figure><img src="arch.svg"><figcaption>Figure 1. CityFlow on OCI. Solid arrows are data flow. The zone processor is the component the HPA scales. The experiment runner is a Job we added for E1 and E2.</figcaption></figure>
+<p>Everything we wrote runs on OKE (3 Arm nodes, VM.Standard.A1.Flex, Kubernetes 1.36) in the namespace <code>cityflow</code>.
+OCI Streaming (through its Kafka API), Object Storage and the registry (OCIR) come from the course Terraform scaffold with the CityFlow preset, plus one extra repository for the MapReduce image.
+The extract Job copies one day out of the January Parquet file into our raw bucket.
+The replayer Job publishes those trips to topic <code>trips</code> at a set rate; for the experiments it runs as an Indexed Job of up to 4 pods that split the rate and start on the same millisecond.
+The zone processor (a Deployment, 2 pods normally, 1 to 6 under the HPA) reads the topic as consumer group <code>zone-processor-v2</code> and writes per-minute counts to Redis.
+The MapReduce Job (PySpark in local mode) reads the raw day and writes two JSON reports to the results bucket.
+The API (FastAPI, a Deployment behind a ClusterIP Service, with a readiness probe on <code>/healthz</code>) reads both.</p>
+
+<table>
+<tr><th>Req.</th><th>How we meet it</th></tr>
+<tr><td>R1</td><td>Course scaffold applied with Terraform and the CityFlow preset (<code>infra/project.auto.tfvars</code>); state backed up to <code>4218-team5-tfstate</code> after every apply.</td></tr>
+<tr><td>R2</td><td>Four images we build (replayer, processor, API, MapReduce), multi-arch (arm64 and amd64), pushed to OCIR by <code>scripts/build_push.sh</code>.</td></tr>
+<tr><td>R3</td><td>Processor and API are Deployments, extract/replay/MapReduce are Jobs, the API has a Service and a readiness probe, settings come from the <code>cityflow-config</code> ConfigMap and credentials from three Secrets, and every container has CPU and memory requests and limits.</td></tr>
+<tr><td>R4</td><td>An HPA scales the processor from 1 to 6 pods on CPU (metrics-server v0.9.1 installed, since OKE Basic has none), shown in the E2 burst run.</td></tr>
+<tr><td>R5</td><td>Topic <code>trips</code> with 6 partitions, read by a consumer group of 2 (up to 6) pods; at-least-once delivery with duplicate-safe counting (Section 3), measured in the kill test (Section 5).</td></tr>
+<tr><td>R6</td><td>PySpark Job with our own map functions and <code>reduceByKey</code>, input from Object Storage, output to <code>4218-team5-results</code>.</td></tr>
+<tr><td>R7</td><td><code>GET /overview</code> returns the live busiest zones (Redis) and the MapReduce busiest hours and routes in one response; other endpoints return each part.</td></tr>
+<tr><td>R8</td><td>E1 and E2, 2 runs per setting, p50/p95/p99 over every event (Section 4).</td></tr>
+<tr><td>R9</td><td>Node pool paused at 0 nodes whenever nobody was working; spend in Section 7; <code>terraform destroy</code> after grading.</td></tr>
+</table>
+
+<h2>3. Key design decisions</h2>
+<p><b>Event format.</b> One JSON event per trip: <code>trip_id</code>, pickup and drop-off time, pickup and drop-off zone, passengers, distance, fare, total, and <code>sent_at_ms</code>, the replayer's clock when it sent the event.
+The processor subtracts <code>sent_at_ms</code> from its own clock when it counts the event, which gives the wait time we report in E1 and E2.
+Both clocks are on nodes of the same cluster, synchronised by NTP.</p>
+<p><b>Partition key: the pickup zone.</b> Every event for one zone goes to the same partition, so one consumer owns each zone's count and events for a zone arrive in order.
+The cost is skew: Manhattan zones are much busier than the rest, and the 6 partitions get between 8% and 26% of the events instead of 16.7% each (Figure 5).
+A per-trip key would balance better, but then two pods would update the same zone's counter and we would lose ordering per zone.</p>
+<p><b>At-least-once delivery, counted once.</b> The processor reads up to 500 events at a time, writes them to Redis, and only then commits its offsets.
+If a pod dies after writing to Redis but before committing, the next owner of that partition gets the same events again.
+To make that harmless, each event goes through one small Lua script in Redis: it adds the <code>trip_id</code> to the set <code>seen:&lt;minute&gt;</code> and increments the zone's count in <code>win:&lt;minute&gt;</code> only if the trip was not already in the set.
+A redelivered event is skipped and counted as a duplicate in the processor's stats, so we can measure how often it happens.
+Committing before writing would avoid redelivery but lose events when a pod dies, which is worse for counts.</p>
+<p><b>Storing and serving results.</b> Live counts live in Redis: one hash per minute (<code>win:2025-01-15T08:03</code>, zone to trips) and a sorted set <code>windows</code> to find the latest minute.
+The MapReduce report is two JSON files in the results bucket.
+The API reads Redis on every request and caches the bucket files for 60 seconds.</p>
+<p><b>MapReduce.</b> For report (a), map emits <code>(pickup zone, hour) &rarr; (1, fare)</code> and <code>reduceByKey</code> adds the pairs, giving trips and average fare per zone per hour (3,143 rows).
+For report (b), map emits <code>(pickup zone, drop-off zone) &rarr; 1</code>, <code>reduceByKey</code> sums, and we keep the 10 largest.
+The whole day takes 16.8 s in Spark local mode; the busiest hour is 6 pm (10,198 trips) and the top route is Upper East Side South to Upper East Side North (1,055 trips).</p>
+<p><b>HPA target 30% CPU, not 60%.</b> We planned 60%, but a processor that cannot keep up uses only about 100m CPU, half its 200m request: it spends most of its time waiting for OCI Streaming to confirm each synchronous offset commit.
+At 60% the HPA would never add a pod, so we set 30%.
+CPU is a weak signal for this kind of consumer; Section 4.3 comes back to this.</p>
+<p><b>Measuring inside the cluster.</b> An experiment runner Job does every run the same way: set the pod count, wait until each partition has exactly one owner, empty Redis, start the replayers, sample every 5 s, and wait until the lag is back to 0.
+Lag is the newest offset in each partition minus the group's committed offset, read with the Kafka client.
+Wait-time percentiles are exact, computed over every event of the run, not averaged from samples.
+We run the settings in rounds (all of round 1, then all of round 2), so a slow period on OCI's side cannot hit both runs of one setting.</p>
+
+<h2>4. Experiments</h2>
+<p>Setup for every run: 3 Arm nodes, processor pods with a 200m CPU request and 500m limit, Redis emptied before each run, trips replayed from the start of the day.
+One replayer pod sends at most 2,500 events/s, so faster runs use 2 to 4 replayer pods.
+Each setting ran twice. Raw results are in <code>results/</code> in the repository and the full tables are in Appendix B.</p>
+
+<h3>4.1 E1: throughput and lag with 2 pods</h3>
+<p>With 2 processor pods and the HPA off, we sent 2,000, 4,000, 6,000 and 8,000 events/s for 180 s each.
+We started at 2,000 instead of the suggested 200 because a single pod already keeps up with about 2,900 events/s (we measured this before E1).</p>
+<div class="todo" id="e1-table">E1 table goes here (from results/summary.md).</div>
+<div class="pair">
+  <figure><img src="fig/e1_throughput.png"><figcaption>Figure 2. E1 throughput. Up to 4,000 events/s the pods process everything sent; at 6,000 and 8,000 they fall behind.</figcaption></figure>
+  <figure><img src="fig/e1_latency.png"><figcaption>Figure 3. E1 wait time from send to count (log scale). Below the limit p99 stays near 1 s; above it, waits grow with the backlog.</figcaption></figure>
+</div>
+<div class="pair">
+  <figure><img src="fig/e1_lag.png"><figcaption>Figure 4. E1 lag over each run. At 2,000 and 4,000 events/s the lag stays flat; above the limit it grows in a straight line until the replayers stop.</figcaption></figure>
+  <figure><img src="fig/partitions.png"><figcaption>Figure 5. Share of events per partition. Keying by pickup zone puts 49% of the trips on partitions 3 and 4.</figcaption></figure>
+</div>
+<p><b>Where lag keeps growing.</b> <span class="todo">Between 4,000 and 6,000 events/s.</span>
+Below that, lag stays at a few thousand events: what is in flight between two commits.
+Above it, lag grows at a constant rate, the offered rate minus what the pods can process, so the backlog and the wait time grow for as long as the overload lasts.
+Waits at 6,000 and 8,000 events/s are mostly time spent queued in the partition, not processing time.
+<span class="todo">Add the measured slope and the busier pod's share.</span></p>
+<p><b>Why the limit is below 2 &times; one pod.</b> Each pod owns 3 partitions, and the partitions are uneven.
+The pod with partitions 3, 4 and 5 gets about 57% of the events, so it hits its limit first and its partitions build all of the lag.
+This is the same lesson as "The Tail at Scale": the slowest part sets the pace for the whole.</p>
+
+<h3>4.2 E2: scaling with 1, 2, 3 and 6 pods</h3>
+<p>We sent 9,000 events/s for 120 s, above the 2-pod limit from E1, with 1, 2, 3 and 6 processor pods and the HPA off.</p>
+<div class="todo" id="e2-table">E2 table goes here.</div>
+<div class="pair">
+  <figure><img src="fig/e2_throughput.png"><figcaption>Figure 6. E2 throughput per pod count, against "1 pod's rate &times; pods".</figcaption></figure>
+  <figure><img src="fig/e2_latency.png"><figcaption>Figure 7. E2 wait time per pod count (log scale).</figcaption></figure>
+</div>
+<figure style="width:62%"><img src="fig/e2_lag.png"><figcaption>Figure 8. E2 lag over each run.</figcaption></figure>
+<p><span class="todo">E2 explanation once the runs finish.</span></p>
+<p><b>Why more than 6 pods cannot help.</b> Kafka gives each partition to exactly one consumer in a group, so a group can never have more busy consumers than the topic has partitions.
+With 6 partitions, a 7th pod would join the group, get no partition and sit idle.
+Even at 6 pods the work is not even: one pod per partition means the pod on partition 4 gets 26% of the trips and the pod on partition 5 gets 8%.
+To go further we would need more partitions (set when the topic is created) and a key that spreads the busy zones.</p>
+
+<h3>4.3 E2 with the HPA: a rush-hour burst</h3>
+<p>With the HPA on (1 to 6 pods, 30% CPU), we sent 1,500 events/s for 240 s, then 4,500 events/s (3&times;) for 180 s, then 1,500 events/s for 240 s, and kept sampling for 7 minutes after that to see the scale-down.</p>
+<figure><img src="fig/hpa_r1.png"><figcaption>Figure 9. HPA run 1: events sent and processed, pods (ready and what the HPA wants), and lag. The shaded band is the burst.</figcaption></figure>
+<p><span class="todo">HPA explanation once the runs finish: time to react, peak lag, scale-down after 5 minutes.</span></p>
+
+<h2>5. Stretch goals</h2>
+<p><b>Crashing a processor pod in the middle of a run.</b>
+We replayed the whole day (125,359 trips) at 1,000 events/s into an empty Redis with 2 processor pods and crashed one pod 60 s in.
+A plain <code>kubectl delete pod --force</code> is not a crash: the kubelet still sends SIGTERM, and our processor handles SIGTERM by finishing its batch, committing and leaving the group, so nothing would be redelivered.
+To get a real crash, the processor exits on SIGUSR1 right after writing a batch to Redis and before committing it, without leaving the group (<code>os._exit</code>), and <code>scripts/stretch_kill_test.sh</code> sends that signal.
+<span class="todo">Kill test results: crash time, batch size, duplicates skipped, gaps, how long the partitions waited (session timeout).</span></p>
+<p><b>Streaming counts vs MapReduce counts.</b> <span class="todo">Comparison results.</span></p>
+
+<h2>6. What went wrong and what we learned</h2>
+<ul>
+  <li><b>Our consumer group stopped working.</b> After the node pool was paused at 0 nodes while the processors were still in the group, OCI Streaming answered every JoinGroup request for <code>zone-processor</code> with "Not coordinator", for hours.
+  The pods ran but never got a partition, so nothing was counted.
+  Deleting the group with the Kafka admin API reported success but did not help; a new group name worked at once.
+  Lesson: a managed Kafka-compatible service is not Kafka, and group state can get stuck where we cannot see or fix it; scale consumers to 0 before pausing the nodes.</li>
+  <li><b>The HPA would never have scaled at 60%.</b> We only saw this by measuring: an overloaded pod used half its CPU request.
+  The processor is I/O-bound, so CPU says little about how far behind it is. Lag-based scaling (for example KEDA's Kafka scaler) would be the better signal.</li>
+  <li><b>Redis refused to start in D2</b> (<code>ImageInspectError</code>): OKE nodes run CRI-O, which rejects short image names. The full name <code>docker.io/library/redis:7-alpine</code> fixed it.</li>
+  <li><b>One replayer was not fast enough</b> to overload 2 pods. We made the replayer an Indexed Job whose pods split the rate and wait for a shared start time, so 4 pods send 10,000 events/s together.</li>
+  <li><b>Measuring correctly took more work than measuring.</b> Our first runner read the processors' logs, which roll over and disappear when the HPA removes a pod.
+  We moved every number into Redis and Kafka, waited for the group to settle before each run, and only kept runs whose every replayer finished.</li>
+</ul>
+
+<h2>7. Cost</h2>
+<p>From OCI Cost Analysis, compartment <code>4218-project-team5</code>, 2026-11-01 to 2026-12-10 (OCI's usage data lags about a day).</p>
+<table style="width:60%">
+<tr><th>Service</th><th class="n">Cost (USD)</th></tr>
+<tr><td>Block Storage (node boot volumes)</td><td class="n">0.43</td></tr>
+<tr><td>Compute (3 &times; A1.Flex nodes)</td><td class="n">0.01</td></tr>
+<tr><td>Object Storage</td><td class="n">0.00</td></tr>
+<tr><td>Streaming</td><td class="n">0.00</td></tr>
+<tr><td>Telemetry, networking</td><td class="n">0.00</td></tr>
+<tr><th>Total</th><th class="n">0.44</th></tr>
+</table>
+<p>Almost all of the cost is from 11/17 to 11/19, when the nodes ran before we started pausing the pool overnight.
+The Arm A1 shape falls under OCI's Always Free allowance, which is why compute is nearly free.
+We will run <code>terraform destroy</code> after grading.</p>
+
+<h2>8. AI-tool disclosure</h2>
+<div class="disclosure"><span class="todo">Eshan writes this section.</span></div>
+
+<div class="pb"></div>
+<h2>Appendix A. Evidence</h2>
+<div class="todo">Screenshots: kubectl get pods and hpa, HPA scaling, API overview, Cost Analysis.</div>
+<figure class="shot"><img src="../evidence/10-cost-table.jpg"><figcaption>Figure A1. OCI Cost Analysis for compartment 4218-project-team5, by service and day.</figcaption></figure>
+
+<h2>Appendix B. Full results</h2>
+<div class="todo">summary tables for every run.</div>
+
+<h2>Appendix C. Reproducing the experiments</h2>
+<pre>kubectl apply -f k8s/60-experiment-rbac.yaml
+scripts/experiment.sh calib                      # 1 and 2 pods at 10,000 events/s: capacity
+scripts/experiment.sh "e1 e2 hpa"                # all 18 runs, about 2 hours
+kubectl -n cityflow logs job/exp-all > results/all.jsonl
+python3 experiments/analyze.py results docs/final/fig
+scripts/stretch_kill_test.sh                     # stretch goals, then the demo state</pre>
+</body>
+</html>

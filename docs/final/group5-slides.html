@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CityFlow - Team 5 final presentation</title>
+<style>
+  @page { size: 13.333in 7.5in; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Helvetica Neue", Arial, sans-serif; color: #1d2430; }
+  .slide { width: 13.333in; height: 7.5in; padding: 0.5in 0.7in 0.5in; page-break-after: always; position: relative; overflow: hidden; }
+  .slide:last-child { page-break-after: auto; }
+  h1 { font-size: 34pt; margin: 0 0 6pt; color: #1f3b63; }
+  h2 { font-size: 25pt; margin: 0 0 14pt; color: #1f3b63; }
+  h3 { font-size: 17pt; margin: 0 0 8pt; color: #4a5566; font-weight: 700; }
+  .sub { font-size: 19pt; color: #4a5566; margin-bottom: 30pt; }
+  p, li { font-size: 18.5pt; line-height: 1.38; }
+  ul { margin: 0 0 0 20pt; padding: 0; }
+  li { margin: 0 0 10pt; }
+  code { font-family: "Menlo", monospace; font-size: 0.84em; background: #eef2f7; padding: 0 3pt; border-radius: 3px; }
+  table { border-collapse: collapse; width: 100%; font-size: 17pt; }
+  th, td { border-bottom: 1px solid #d5dbe3; padding: 7pt 9pt; text-align: left; vertical-align: top; }
+  th { color: #4a5566; font-weight: 600; }
+  td.nw { white-space: nowrap; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  .foot { position: absolute; bottom: 0.28in; left: 0.7in; right: 0.7in; font-size: 10pt; color: #7a8494; display: flex; justify-content: space-between; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45in; }
+  .three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.25in; }
+  .fig img { width: 100%; display: block; }
+  .concl { font-size: 15pt; line-height: 1.35; color: #1d2430; margin: 4pt 0 0; }
+  .concl b { color: #1f3b63; }
+  .big { font-size: 23pt; line-height: 1.4; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12pt; }
+  .stat { border: 1px solid #d5dbe3; border-radius: 6pt; padding: 8pt 12pt 9pt; }
+  .stat b { display: block; font-size: 26pt; color: #1f3b63; margin-bottom: 2pt; }
+  .stat span { display: block; font-size: 13.5pt; line-height: 1.3; color: #4a5566; }
+  .callout { border-left: 4pt solid #c8561c; padding: 4pt 0 4pt 12pt; margin: 16pt 0 0; font-size: 18pt; line-height: 1.38; }
+  .todo { background: #fff3c4; }
+  pre { font-family: "Menlo", monospace; font-size: 12pt; background: #f6f7f9; border: 1px solid #dde1e6; border-radius: 4pt; padding: 8pt 10pt; margin: 6pt 0 10pt; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide">
+  <h1>CityFlow: live and daily taxi analytics</h1>
+  <div class="sub">CS 4218 final project, Team 5, Option 1 (CityFlow) on OCI</div>
+  <table style="width:100%">
+    <tr><th>Member</th><th>Role</th><th>Presents</th></tr>
+    <tr><td class="nw">Eshan Shah</td><td>Driver: Terraform, replayer and Kafka, built and deployed the pipeline and the experiment runner</td><td class="nw">Goal, architecture, design, demo</td></tr>
+    <tr><td class="nw">Nirvaan Nagaldinne</td><td>MapReduce routes report and the API</td><td class="nw">MapReduce, API call, wrap-up</td></tr>
+    <tr><td class="nw">Kaleb Tafesse</td><td>metrics-server and the HPA on the cluster</td><td class="nw">E1, E2, autoscaling</td></tr>
+  </table>
+  <div class="foot"><span>Team 5 · CityFlow</span><span>1</span></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <h2>Problem and goal</h2>
+  <p class="big">A city wants two views of its taxis: <b>which zones are busy right now</b>, minute by minute, and <b>a daily report</b> of the busiest hours and routes.</p>
+  <p class="big">We replay one real day of NYC yellow-taxi trips (Wed 2025-01-15) through Kafka as if it were live, count trips per pickup zone per minute on Kubernetes, and compute the daily report with MapReduce over the same trips.</p>
+  <div class="stats" style="margin-top:22pt">
+    <div class="stat"><b>125,359</b><span>trips on 2025-01-15, from the January 2025 TLC file</span></div>
+    <div class="stat"><b>265</b><span>taxi zones; the pickup zone is our Kafka key</span></div>
+    <div class="stat"><b>6</b><span>partitions on topic <code>trips</code></span></div>
+    <div class="stat"><b>3 nodes</b><span>OKE, Arm A1.Flex, us-chicago-1</span></div>
+  </div>
+  <div class="foot"><span>Team 5 · CityFlow</span><span>2</span></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <h2 style="margin-bottom:6pt">Architecture</h2>
+  <img src="arch.svg" style="width:100%; display:block">
+  <div class="foot"><span>Team 5 · CityFlow</span><span>3</span></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <h2>Requirements R1 to R9</h2>
+  <table>
+    <tr><td class="nw"><b>R1</b> Infrastructure</td><td>Course Terraform scaffold, CityFlow preset plus a <code>mapreduce</code> repository; state backed up to a bucket</td></tr>
+    <tr><td class="nw"><b>R2</b> Containers</td><td>4 images we build (replayer, processor, API, MapReduce), arm64 + amd64, in OCIR</td></tr>
+    <tr><td class="nw"><b>R3</b> Kubernetes</td><td>Deployments + Jobs, Service + readiness probe for the API, ConfigMap, 3 Secrets, requests and limits everywhere</td></tr>
+    <tr><td class="nw"><b>R4</b> Autoscaling</td><td>HPA on the processor, 1 to 6 pods on CPU, with metrics-server we installed</td></tr>
+    <tr><td class="nw"><b>R5</b> Kafka</td><td>Topic <code>trips</code>, 6 partitions, consumer group of 2 to 6 pods; at-least-once, duplicates skipped and counted</td></tr>
+    <tr><td class="nw"><b>R6</b> MapReduce</td><td>PySpark <code>map</code> + <code>reduceByKey</code> as a Kubernetes Job, Object Storage in and out</td></tr>
+    <tr><td class="nw"><b>R7</b> Serving</td><td><code>GET /overview</code>: live zones from Redis + MapReduce report from the bucket</td></tr>
+    <tr><td class="nw"><b>R8</b> Measurement</td><td>E1 and E2, 2 runs per setting, exact p50/p95/p99 over every event</td></tr>
+    <tr><td class="nw"><b>R9</b> Cost</td><td>Pool paused when idle, <b>$0.44</b> total from Cost Analysis, <code>terraform destroy</code> after grading</td></tr>
+  </table>
+  <div class="foot"><span>Team 5 · CityFlow</span><span>4</span></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <h2>Design decisions</h2>
+  <div class="two">
+    <div>
+      <h3>Event and key</h3>
+      <ul>
+        <li>One JSON event per trip, with <code>trip_id</code> and <code>sent_at_ms</code>: the wait time is count time minus send time</li>
+        <li>Key = pickup zone: one consumer owns a zone's counter, in order. Cost: uneven partitions (8% to 26%)</li>
+      </ul>
+      <h3 style="margin-top:14pt">Results</h3>
+      <ul>
+        <li>Redis hash per minute <code>win:&lt;minute&gt;</code>, zone &rarr; trips; MapReduce JSON in the results bucket</li>
+        <li>The API joins both in <code>/overview</code></li>
+      </ul>
+    </div>
+    <div>
+      <h3>At-least-once, counted once (R5)</h3>
+      <ul>
+        <li>Write the batch to Redis, <b>then</b> commit offsets. A pod that dies in between makes Kafka deliver those events again</li>
+        <li>One Lua script per event: add <code>trip_id</code> to <code>seen:&lt;minute&gt;</code>; count it only if it was new</li>
+        <li>Redelivered events are skipped and counted as duplicates, so we can measure them</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Team 5 · CityFlow</span><span>5</span></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <h2>MapReduce job</h2>
+  <div class="two" style="grid-template-columns: 1fr 1.08fr; gap: 0.35in">
+    <div>
+      <p style="margin:0 0 4pt"><b>Input</b> (raw bucket)<br><code style="white-space:nowrap">4218-team5-raw/trips/2025-01-15.parquet</code></p>
+      <p style="margin:0 0 4pt"><b>Output</b> (results bucket)<br><code style="white-space:nowrap">4218-team5-results/cityflow/2025-01-15/</code></p>
+      <p style="margin:0 0 4pt"><b>Runs</b> PySpark local mode in a Kubernetes Job: 125,359 trips in 16.8 s</p>
+      <table style="font-size:15.5pt; margin-top:8pt">
+        <tr><th>Report</th><th>map emits</th><th>reduce</th></tr>
+        <tr><td>(a) per zone, hour</td><td><code>(zone, hour) &rarr; (1, fare)</code></td><td>add pairs</td></tr>
+        <tr><td>(b) top routes</td><td><code>(pickup, drop-off) &rarr; 1</code></td><td>sum, keep top 10</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>Sample output</h3>
+<pre>hourly.json (3,143 rows), busiest row:
+{"zone": 161, "hour": 18,
+ "trips": 864, "avg_fare": 13.21}
+  = Midtown Center at 6 pm
+
+routes.json (top 10), first two:
+{"pu_zone": 237, "do_zone": 236, "trips": 1055}
+{"pu_zone": 236, "do_zone": 237, "trips": 905}
+  = Upper East Side South and North</pre>
+      <p style="font-size:17pt">Busiest hour of the day across all zones: <b>6 pm, 10,198 trips</b>.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Team 5 · CityFlow</span><span>6</span></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <h2 style="margin-bottom:8pt">E1: how fast can 2 pods go?</h2>
+  <p style="font-size:16pt; margin:0 0 8pt; color:#4a5566">2 processor pods, HPA off. 2,000 to 8,000 events/s for 180 s each, 2 runs per rate.</p>
+  <div class="three">
+    <div class="fig"><img src="fig/e1_throughput.png"><p class="concl"><b>Keeps up to 4,000/s</b>, falls behind at 6,000.</p></div>
+    <div class="fig"><img src="fig/e1_latency.png"><p class="concl"><b>p99 about 1 s</b> below the limit; 4 s and 30 s in the two runs at 6,000/s.</p></div>
+    <div class="fig"><img src="fig/e1_lag.png"><p class="concl"><b>Above the limit, lag grows in a straight line</b> until sending stops.</p></div>
+  </div>
+  <div class="callout">The limit is under 2 &times; one pod (about 2,900/s): the pod with partitions 3 to 5 gets 57% of the trips and saturates first.</div>
+  <div class="foot"><span>Team 5 · CityFlow</span><span>7</span></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <h2 style="margin-bottom:8pt">E2: more pods, fixed count</h2>
+  <p style="font-size:16pt; margin:0 0 8pt; color:#4a5566">9,000 events/s for 120 s with 1, 2, 3 and 6 pods, HPA off, 2 runs each.</p>
+  <div class="three">
+    <div class="fig"><img src="fig/e2_throughput.png"><p class="concl todo">One-line conclusion.</p></div>
+    <div class="fig"><img src="fig/e2_latency.png"><p class="concl todo">One-line conclusion.</p></div>
+    <div class="fig"><img src="fig/e2_lag.png"><p class="concl todo">One-line conclusion.</p></div>
+  </div>
+  <div class="callout">A 7th pod cannot help: Kafka gives each partition to one consumer in the group, so with 6 partitions a 7th pod gets nothing.</div>
+  <div class="foot"><span>Team 5 · CityFlow</span><span>8</span></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <h2 style="margin-bottom:8pt">E2: the HPA in a rush-hour burst</h2>
+  <div style="display:grid; grid-template-columns: 1.35fr 1fr; gap: 0.35in; align-items:start">
+    <div class="fig"><img src="fig/hpa_r1.png"></div>
+    <div>
+      <p style="font-size:17pt">1,500 events/s, then <b>3&times; for 3 minutes</b>, then back. HPA: 1 to 6 pods, 30% CPU.</p>
+      <ul class="todo" style="font-size:17pt">
+        <li>Time to the first extra pod</li>
+        <li>Peak lag and how fast it drained</li>
+        <li>Scale-down after the 5-minute window</li>
+      </ul>
+      <div class="callout" style="font-size:17pt">Planned target 60% CPU never fired: an overloaded pod waits on Kafka commits and uses only half its CPU request. Lag would be a better signal than CPU.</div>
+    </div>
+  </div>
+  <div class="foot"><span>Team 5 · CityFlow</span><span>9</span></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <h2>What went wrong and what we learned</h2>
+  <ul>
+    <li><b>OCI Streaming broke our consumer group.</b> After pausing the nodes with consumers still in it, every join to <code>zone-processor</code> got "Not coordinator" for hours. Deleting the group did not help; a new group name did. Scale consumers to 0 before pausing.</li>
+    <li><b>CPU is the wrong signal for an I/O-bound consumer.</b> We had to lower the HPA target to 30%; lag-based scaling (KEDA) fits better.</li>
+    <li><b>Partitions cap parallelism, and keys decide balance.</b> Zone keys keep counts in order but load partitions 8% to 26%.</li>
+    <li><b>One replayer could not overload 2 pods.</b> We split the rate over up to 4 replayer pods that start together.</li>
+    <li><b>Measuring well was most of the work:</b> wait for the group to settle, flush Redis, exact percentiles, alternate the runs.</li>
+  </ul>
+  <div class="foot"><span>Team 5 · CityFlow</span><span>10</span></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <h2>Cost and wrap-up</h2>
+  <div class="two">
+    <div>
+      <h3>Spend from OCI Cost Analysis</h3>
+      <table style="font-size:17pt">
+        <tr><td>Block Storage</td><td class="n">$0.43</td></tr>
+        <tr><td>Compute (A1, Always Free)</td><td class="n">$0.01</td></tr>
+        <tr><td>Streaming, Object Storage</td><td class="n">$0.00</td></tr>
+        <tr><th>Total, 11/1 to 12/10</th><th class="n">$0.44</th></tr>
+      </table>
+      <p style="font-size:16pt; margin-top:12pt">Pool paused when idle; <code>terraform destroy</code> after grading.</p>
+    </div>
+    <div>
+      <h3>Stretch goals</h3>
+      <ul style="font-size:17pt">
+        <li class="todo">Kill a processor mid-run: duplicates skipped, gaps</li>
+        <li class="todo">Streaming counts vs MapReduce per zone per hour</li>
+      </ul>
+      <h3 style="margin-top:14pt">AI-tool disclosure</h3>
+      <p class="todo" style="font-size:17pt">Eshan fills this in.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Team 5 · CityFlow</span><span>11</span></div>
+</section>
+
+</body>
+</html>
