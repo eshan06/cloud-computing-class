@@ -175,7 +175,19 @@ The Arm A1 shape falls under OCI's Always Free allowance, which is why compute i
 We will run <code>terraform destroy</code> after grading.</p>
 
 <h2>8. AI-tool disclosure</h2>
-<div class="disclosure"><span class="todo">Eshan writes this section.</span></div>
+<div class="disclosure">
+<p>The course rule is that the core logic is ours and that the report says where AI tools were used.
+The system design, the choice of what to measure and every decision recorded in sections 3 and 6 are the team's.
+We used Claude Code (Anthropic's Claude) as a coding and writing assistant, directed by a team member who reviewed and tested what it produced.</p>
+<p><b>Final submission (branch <code>feat/final-experiments</code>), directed by Eshan.</b>
+Claude Code wrote the experiment runner (<code>experiments/run.py</code>), the analysis and graph code (<code>experiments/analyze.py</code>), the count comparison (<code>experiments/compare.py</code>), the experiment, crash-test and demo scripts in <code>scripts/</code>, and the changes to the processor (crash hook and final stats interval in <code>processor:v3</code>) and the replayer.
+It also drafted this report, the slides, the architecture diagram, the speaker notes and our internal handoff.</p>
+<p><b>D1 and D2.</b> <span class="todo">Eshan: which code and documents from D1 and D2 were written with AI help.</span></p>
+<p><b>Kaleb.</b> <span class="todo">Kaleb: what AI was used for in the lag monitor, <code>scripts/e1.sh</code>, the E1 runs and his report sections, or "none".</span></p>
+<p><b>Nirvaan.</b> This disclosure section and the matching slide were drafted with Claude Code, directed by Nirvaan.
+<span class="todo">Nirvaan: the stretch-goal write-up and anything else.</span></p>
+<p>Everything on the cluster (Terraform, OKE, OCI Streaming, the experiment runs) was run by us, and every number in this report comes from our own runs.</p>
+</div>
 
 <div class="pb"></div>
 <h2>Appendix A. Evidence</h2>
