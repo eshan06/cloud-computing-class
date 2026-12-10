@@ -1,0 +1,38 @@
+# E1/E2: lag of the processors' consumer group every 5 s, until the run drains (services/lagmon).
+# Runs in the processor image (it has the Kafka client); the code comes from ConfigMap lagmon:
+#   kubectl -n cityflow create configmap lagmon --from-file=services/lagmon/lag.py --from-file=services/lagmon/lagmon.py
+# scripts/e1.sh sets RUN_ID for each run.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: lagmon
+  namespace: cityflow
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: ocir-secret
+      containers:
+        - name: lagmon
+          image: ord.ocir.io/axfjmzzptl5d/4218-team5/processor:v1
+          command: ["python", "-u", "/lagmon/lagmon.py"]
+          envFrom:
+            - configMapRef: {name: cityflow-config}
+          env:
+            - {name: RUN_ID, value: "manual"}
+            - {name: EVERY_S, value: "5"}
+            - {name: MAX_S, value: "900"}
+            - name: KAFKA_PASS
+              valueFrom:
+                secretKeyRef: {name: kafka-auth, key: KAFKA_PASS}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 200m, memory: 256Mi}
+          volumeMounts:
+            - {name: code, mountPath: /lagmon, readOnly: true}
+      volumes:
+        - name: code
+          configMap: {name: lagmon}
