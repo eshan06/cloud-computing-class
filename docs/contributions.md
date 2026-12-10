@@ -1,4 +1,4 @@
-# Contribution notes (D2 checkpoint)
+# Contribution notes
 
 One short note per member on what they built, with commits.
 Each member reviews and edits their own note.
@@ -32,3 +32,10 @@ The E1 runs are next, once the cluster is free.
 Worked side by side with Eshan on the MapReduce job and the API. Those commits went in through Eshan's GitHub account, so they show up under `eshan06` in PR #2 (`feat/cityflow-thin-path`, commit `f3ee192`).
 Routes report: the map and reduce steps that count each pickup to drop-off zone pair (`map_route`, `reduce_sum`, ranked by `route_rank` in `jobs/mapreduce/mr.py`), the Spark job that keeps the top 10 in `routes.json`, and the `GET /report/routes` endpoint in `services/api/app.py` that serves it.
 Owns the streaming vs MapReduce count comparison and the API clean-up from here on.
+
+## Final submission (12/10)
+
+### Nirvaan Nagaldinne
+
+Wrote the AI tool disclosure: report section 8 and the disclosure on the cost and wrap up slide, with Claude Code's help.
+[Nirvaan: add the rest of your final work, such as the stretch test, PDFs and submission.]
