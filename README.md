@@ -77,6 +77,17 @@ curl -s localhost:8080/overview
 
 To replay again, delete the finished Job first: `kubectl -n cityflow delete job replayer && kubectl apply -f k8s/41-job-replay.yaml`.
 
+Autoscaling (R4): OKE Basic does not ship metrics-server, so install it before the HPA or `kubectl get hpa` shows `<unknown>` for CPU.
+Delete the HPA before E1, which needs exactly 2 pods:
+
+```bash
+kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.9.1/components.yaml
+kubectl top nodes                                  # should print CPU and memory
+kubectl apply -f k8s/50-hpa.yaml                   # 1 to 6 processor pods, 60% CPU
+kubectl -n cityflow get hpa processor
+kubectl -n cityflow delete hpa processor           # before E1
+```
+
 Tests (no cloud access needed):
 
 ```bash

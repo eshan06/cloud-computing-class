@@ -13,8 +13,14 @@ Commits: see `git log --author=eshan06` (all commits up to tag `checkpoint`).
 ## Kaleb Tafesse
 
 ICA (11/19): consumer 2 of group g1 with his own auth token (partition 2, 125 of the 300 messages), the only consumer of group g2 in Experiment B (all 300 messages), and the Part 4 bucket and isolation checks.
-No commits in this repository yet as of tag `checkpoint`.
+No commits in this repository as of tag `checkpoint`.
 Owns the zone processor, Redis, the HPA with metrics-server, and experiments E1 and E2 from here on.
+
+12/4: autoscaling (R4) setup on the cluster.
+The node pool was paused at 0 nodes, so all `cityflow` pods were Pending. Scaled `4218-team5-pool1` back to 3 nodes in the OCI console and checked that all 3 nodes were Ready and the pods were Running again.
+Installed metrics-server v0.9.1 (the official `components.yaml`, unchanged) in `kube-system`. The instructor confirmed that installing it is allowed. `kubectl top nodes` and `kubectl top pods` now show CPU and memory.
+Applied `k8s/50-hpa.yaml` (1 to 6 processor pods, 60% CPU target). `kubectl get hpa` shows `cpu: 0%/60%`, so the HPA can read CPU.
+These were changes to the running cluster, so there are no commits for them. Because the pool was scaled in the console, Eshan's Terraform `node_count` has to be set to match.
 
 ## Nirvaan Nagaldinne
 
