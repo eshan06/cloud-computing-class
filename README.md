@@ -42,6 +42,18 @@ Kafka (OCI Streaming), Object Storage and the container registry (OCIR) come fro
 
 ## Run it
 
+On your own OCI account, change these values from ours to yours before you build and deploy.
+Terraform prints most of them after `terraform apply`.
+
+| Value | Ours | Where |
+|---|---|---|
+| Object Storage namespace | `axfjmzzptl5d` | `OS_NAMESPACE` in `k8s/00-config.yaml`, and in every image name below |
+| Image repository prefix | `ord.ocir.io/axfjmzzptl5d/4218-team5` | `image:` in `k8s/20-processor.yaml`, `30-api.yaml`, `40-job-extract.yaml`, `41-job-replay.yaml`, `42-job-mapreduce.yaml`, `43-job-lagmon.yaml`; `REG` in `scripts/build_push.sh`; `REPLAYER_IMAGE` in `experiments/run.py`; `IMAGE` in `scripts/experiment.sh` and `scripts/stretch_kill_test.sh` |
+| Kafka user | `<tenancy>/<domain>/<oci-username>/<stream-pool-ocid>` | `KAFKA_USER` in `k8s/00-config.yaml` |
+| Kafka endpoint | `cell-1.streaming.us-chicago-1.oci.oraclecloud.com:9092` | `BOOTSTRAP` in `k8s/00-config.yaml` |
+| Buckets | `4218-team5-raw`, `4218-team5-results`, `4218-team5-tfstate` | `RAW_BUCKET` and `RESULTS_BUCKET` in `k8s/00-config.yaml`; the `oci os object put` line below |
+| Registry login | `<namespace>/<oci-username>` | `OCIR_USER` when you run `scripts/cloudshell_secrets.sh`, for example `OCIR_USER='<namespace>/<oci-username>' scripts/cloudshell_secrets.sh` |
+
 Infrastructure (Driver, in Cloud Shell, `~/terraform-scaffold`):
 
 ```bash
