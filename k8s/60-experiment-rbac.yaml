@@ -1,0 +1,46 @@
+# R8: what the experiment runner (experiments/run.py) may do in namespace cityflow:
+# scale the processor, create and delete the HPA and the replayer Jobs, read pod logs and pod CPU.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: exp-runner
+  namespace: cityflow
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: exp-runner
+  namespace: cityflow
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get"]
+  - apiGroups: ["apps"]
+    resources: ["deployments/scale"]
+    verbs: ["get", "patch"]
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["get", "create", "delete"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get", "list", "create", "delete"]
+  - apiGroups: [""]
+    resources: ["pods", "pods/log"]
+    verbs: ["get", "list"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: exp-runner
+  namespace: cityflow
+subjects:
+  - kind: ServiceAccount
+    name: exp-runner
+    namespace: cityflow
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: exp-runner

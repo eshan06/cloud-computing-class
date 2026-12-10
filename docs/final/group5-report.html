@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CityFlow Final Report</title>
+<style>
+  @page { size: Letter; margin: 0.7in 0.75in; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 10pt; line-height: 1.3; color: #000; }
+  h1 { font-size: 18pt; font-weight: normal; margin: 0 0 4pt; }
+  h2 { font-size: 13pt; margin: 12pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 7pt; }
+  .sub { margin: 0 0 12pt; }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 4pt; font-size: 9.5pt; break-inside: avoid; }
+  th, td { border: 1px solid #999; padding: 2pt 5pt; text-align: left; vertical-align: top; }
+  th { font-weight: normal; background: #f2f2f2; }
+  .cap { font-size: 9pt; margin: 0 0 10pt; }
+  .pair { display: flex; gap: 12pt; break-inside: avoid; margin: 4pt 8% 0; }
+  .pair figure { flex: 1; }
+  figure { margin: 0 0 8pt; break-inside: avoid; }
+  figure img { width: 100%; }
+  figcaption { font-size: 9pt; margin-top: 2pt; }
+  .arch img { width: 80%; filter: grayscale(100%); }
+  .shot img { width: 68%; }
+  .shot img[style] { width: 50% !important; }
+  .page { break-before: page; }
+</style>
+</head>
+<body>
+
+<h1>CityFlow Final Report</h1>
+<p class="sub">CS 4218 Final Project, Team 5, Option 1 CityFlow<br>
+Eshan Shah, Kaleb Tafesse, Nirvaan Nagaldinne</p>
+
+<h2>1. Goal</h2>
+<p>CityFlow replays one real day of New York City yellow taxi trips through Kafka as if the trips were happening live.
+The day is Wednesday January 15, 2025, with 125,359 trips.
+A group of processor pods on Kubernetes counts trips per pickup zone per minute, and an HTTP API serves the busiest zones right now next to a daily report that a MapReduce job computes over the same trips.
+We wanted to find out how fast this pipeline can go on our small cluster, what limits it, and whether adding pods by hand or with an autoscaler removes that limit.</p>
+
+<h2>2. Architecture</h2>
+<figure class="arch"><img src="arch.svg"><figcaption>Figure 1. CityFlow on OCI. Arrows show how data flows. The HPA scales the zone processor.</figcaption></figure>
+<p>Everything we wrote runs on OKE, Oracle's managed Kubernetes, on 3 Arm nodes.
+OCI Streaming with its Kafka API, Object Storage and the container registry come from the course Terraform scaffold with the CityFlow preset, plus one extra registry repository for the MapReduce image.
+Every image is built for Arm and x86. Settings come from a ConfigMap, credentials come from Secrets, and every container has CPU and memory limits.</p>
+<table>
+<tr><th>Component</th><th>What it does</th></tr>
+<tr><td>Extract Job</td><td>Copies one day out of the January 2025 trip file into our raw bucket</td></tr>
+<tr><td>Replayer Job</td><td>Publishes the trips to the Kafka topic at a set rate. For fast runs, up to 4 replayer pods split the rate</td></tr>
+<tr><td>Kafka topic</td><td>6 partitions, each trip keyed by its pickup zone</td></tr>
+<tr><td>Zone processor</td><td>Deployment of 1 to 6 pods in one consumer group that counts trips per zone per minute in Redis. The HPA scales it</td></tr>
+<tr><td>Redis</td><td>Holds the live counts</td></tr>
+<tr><td>MapReduce Job</td><td>PySpark job that reads the raw day and writes the hourly report and the top routes to the results bucket</td></tr>
+<tr><td>API</td><td>FastAPI Deployment behind a Service that serves the live counts from Redis and the MapReduce report from the bucket</td></tr>
+<tr><td>Lag monitor</td><td>Job that reads the lag of every partition every 5 seconds during the experiments</td></tr>
+</table>
+
+<h2>3. Key design decisions</h2>
+<p>Each trip is one JSON event with the trip id, pickup and drop off times, pickup and drop off zones, passengers, distance, fare, total and the time the replayer sent it.
+The processor subtracts the send time from its own clock when it counts the event.
+That difference is the wait time we report in E1 and E2.</p>
+<p>We key each event by its pickup zone, so every event for one zone goes to the same partition and one pod owns each zone's count.
+The cost is uneven partitions. Manhattan zones are much busier than the rest, so the 6 partitions get between 8 and 26 percent of the events instead of about 17 percent each, as Figure 5 shows.
+A key per trip would balance better, but then two pods would update the same zone's counter.</p>
+<p>The processor reads up to 500 events at a time, writes them to Redis, and only then commits its offsets, so delivery is at least once.
+If a pod dies after writing but before committing, the next owner of that partition gets the same events again.
+To make that harmless, each event goes through one small Lua script in Redis that adds the trip id to the set of trips seen in that minute and adds to the zone's count only if the trip was not already there.
+A repeated event is skipped and logged as a duplicate.
+Committing before writing would avoid repeats but lose events when a pod dies, which is worse for counts.</p>
+<p>Live counts are in Redis, one hash per minute that maps each zone to its trips.
+The MapReduce report is two JSON files in the results bucket.
+The API reads Redis on every request and caches the bucket files for 60 seconds, and GET /overview returns both results in one response.</p>
+<p>The MapReduce job builds two reports. For the hourly report, map emits the pickup zone and hour as the key with a count of 1 and the fare as the value, and reduceByKey adds them up, which gives trips and average fare per zone per hour.
+For the routes report, map emits each pickup and drop off zone pair with a count of 1, reduceByKey sums them, and we keep the top 10.
+The whole day takes 16.8 seconds. The busiest hour is 6 pm with 10,198 trips, and the top route is Upper East Side South to Upper East Side North with 1,055 trips.</p>
+<p>We planned a CPU target of 60 percent for the HPA, but a processor that cannot keep up uses only about half of its CPU request, because it spends most of its time waiting for OCI Streaming to confirm each offset commit.
+At 60 percent the HPA would never add a pod, so we set the target to 30 percent.</p>
+<p>Lag is the newest offset in each partition minus the offset the consumer group has committed.
+Our lag monitor reads it every 5 seconds without joining the group, so it does not change which pod owns which partition.
+Wait time percentiles are exact, computed over every event in a run.
+Redis is emptied before each run, and we only keep a run when the number of trips counted equals the number sent.</p>
+
+<h2>4. E1 Throughput and lag with 2 pods</h2>
+<p>With 2 processor pods and the HPA off, we sent 200, 500, 1,000 and 2,000 events per second for 60 seconds each, two runs per rate, and measured the lag every 5 seconds with our lag monitor.</p>
+<table>
+<tr><th>Rate per second</th><th>Run</th><th>Sent</th><th>Counted</th><th>Max lag</th><th>p50</th><th>p95</th><th>p99</th></tr>
+<tr><td>200</td><td>1</td><td>12,000</td><td>12,000</td><td>275</td><td>0.85</td><td>1.45</td><td>1.61</td></tr>
+<tr><td>200</td><td>2</td><td>12,000</td><td>12,000</td><td>246</td><td>0.87</td><td>1.46</td><td>1.60</td></tr>
+<tr><td>500</td><td>1</td><td>30,000</td><td>30,000</td><td>674</td><td>0.86</td><td>1.45</td><td>1.59</td></tr>
+<tr><td>500</td><td>2</td><td>30,000</td><td>30,000</td><td>752</td><td>0.88</td><td>1.48</td><td>1.66</td></tr>
+<tr><td>1,000</td><td>1</td><td>60,000</td><td>60,000</td><td>1,061</td><td>0.77</td><td>1.35</td><td>1.50</td></tr>
+<tr><td>1,000</td><td>2</td><td>60,000</td><td>60,000</td><td>1,027</td><td>0.76</td><td>1.35</td><td>1.50</td></tr>
+<tr><td>2,000</td><td>1</td><td>120,000</td><td>120,000</td><td>1,640</td><td>0.56</td><td>0.93</td><td>1.04</td></tr>
+<tr><td>2,000</td><td>2</td><td>120,000</td><td>120,000</td><td>1,716</td><td>0.55</td><td>0.94</td><td>1.05</td></tr>
+</table>
+<p class="cap">Table 1. E1 results. Lag is in trips and wait times are in seconds.</p>
+<div class="pair">
+  <figure><img src="fig/e1_low_wait.png"><figcaption>Figure 2. Wait time from send to count, average of the 2 runs.</figcaption></figure>
+  <figure><img src="fig/e1_low_lag.png"><figcaption>Figure 3. Lag over time for each rate in run 1.</figcaption></figure>
+</div>
+<p>Every trip sent was counted in all 8 runs.
+The lag stayed flat at each rate, never more than about 1.5 seconds worth of trips, and went back to 0 as soon as sending stopped.
+The wait went down as the rate went up, from a median of 0.85 seconds at 200 events per second to 0.55 seconds at 2,000.
+The processor reads in batches of up to 500 events or 1 second, so at low rates a batch waits for the 1 second timeout, and at 2,000 events per second it fills in a quarter of a second.
+Most of the remaining wait is the trip through OCI Streaming.</p>
+<p>2 pods never fell behind at these rates, so we also ran 2,000, 4,000, 6,000 and 8,000 events per second for 180 seconds each with our experiment runner to find where they do.</p>
+<table>
+<tr><th>Rate per second</th><th>Run</th><th>Processed per second</th><th>Max lag</th><th>p50</th><th>p95</th><th>p99</th></tr>
+<tr><td>2,000</td><td>1</td><td>1,997</td><td>1,858</td><td>0.55</td><td>0.93</td><td>1.03</td></tr>
+<tr><td>2,000</td><td>2</td><td>2,000</td><td>1,836</td><td>0.55</td><td>0.90</td><td>1.02</td></tr>
+<tr><td>4,000</td><td>1</td><td>3,997</td><td>3,203</td><td>0.47</td><td>0.67</td><td>0.78</td></tr>
+<tr><td>4,000</td><td>2</td><td>4,002</td><td>2,788</td><td>0.46</td><td>0.67</td><td>0.78</td></tr>
+<tr><td>6,000</td><td>1</td><td>5,527</td><td>88,374</td><td>4.72</td><td>27</td><td>30</td></tr>
+<tr><td>6,000</td><td>2</td><td>6,000</td><td>25,095</td><td>0.56</td><td>3.47</td><td>3.78</td></tr>
+<tr><td>8,000</td><td>1</td><td>5,584</td><td>430,800</td><td>30</td><td>123</td><td>129</td></tr>
+<tr><td>8,000</td><td>2</td><td>6,457</td><td>285,036</td><td>24</td><td>45</td><td>47</td></tr>
+</table>
+<p class="cap">Table 2. E1 at higher rates. Lag is in trips and wait times are in seconds.</p>
+<div class="pair">
+  <figure><img src="fig/e1_lag.png"><figcaption>Figure 4. Lag over time at the higher rates.</figcaption></figure>
+  <figure><img src="fig/partitions.png"><figcaption>Figure 5. Share of trips in each partition.</figcaption></figure>
+</div>
+<p>The 2 pods kept up to 4,000 events per second, and the lag stayed at a few thousand events, which is what is in flight between two commits.
+At 8,000 events per second the lag grew in a straight line for as long as we sent, by the sent rate minus what the pods processed, about 2,400 and 1,600 events per second in the two runs.
+At 6,000 the first run fell behind and the second kept up, so 6,000 is right at the limit.
+At 2,000 these runs agree with Table 1, with a p99 of 1.03 and 1.02 seconds against 1.04 and 1.05.</p>
+<p>The limit is below twice what one pod can do, about 2,900 events per second, because each pod owns 3 partitions and the partitions are uneven.
+The pod with partitions 3, 4 and 5 gets 57 percent of the trips, so it hits its limit first and its partitions build all of the lag.
+As in The Tail at Scale, the slowest part sets the pace for the whole system.</p>
+
+<h2>5. E2 Scaling with more pods</h2>
+<p>We sent 9,000 events per second for 120 seconds, above the 2 pod limit from E1, with 1, 2, 3 and 6 processor pods and the HPA off.
+Four replayer pods sent 2,250 events per second each, and we ran every setting twice.</p>
+<table>
+<tr><th>Pods</th><th>Run</th><th>Sent</th><th>Counted</th><th>Max lag</th><th>Seconds with lag</th><th>p50</th><th>p95</th><th>p99</th></tr>
+<tr><td>1</td><td>1</td><td>1,080,000</td><td>1,080,000</td><td>713,000</td><td>355</td><td>107</td><td>235</td><td>237</td></tr>
+<tr><td>1</td><td>2</td><td>1,080,000</td><td>1,080,000</td><td>734,500</td><td>355</td><td>113</td><td>233</td><td>238</td></tr>
+<tr><td>2</td><td>1</td><td>1,080,000</td><td>1,080,000</td><td>391,111</td><td>208</td><td>29</td><td>92</td><td>101</td></tr>
+<tr><td>2</td><td>2</td><td>1,080,000</td><td>1,080,000</td><td>359,811</td><td>203</td><td>24</td><td>86</td><td>93</td></tr>
+<tr><td>3</td><td>1</td><td>1,079,997</td><td>1,079,997</td><td>75,435</td><td>137</td><td>1.50</td><td>16</td><td>16</td></tr>
+<tr><td>3</td><td>2</td><td>1,080,000</td><td>1,080,000</td><td>79,748</td><td>132</td><td>4.97</td><td>18</td><td>19</td></tr>
+<tr><td>6</td><td>1</td><td>1,080,000</td><td>1,080,000</td><td>7,070</td><td>122</td><td>0.51</td><td>0.82</td><td>1.02</td></tr>
+<tr><td>6</td><td>2</td><td>1,080,000</td><td>1,080,000</td><td>8,781</td><td>117</td><td>0.54</td><td>0.96</td><td>1.46</td></tr>
+</table>
+<p class="cap">Table 3. E2 with fixed pods. Lag is in trips and wait times are in seconds.</p>
+<div class="pair">
+  <figure><img src="fig/e2_fixed_lag.png"><figcaption>Figure 6. Lag over time for each number of pods in run 1.</figcaption></figure>
+  <figure><img src="fig/e2_fixed_wait.png"><figcaption>Figure 7. Wait time by number of pods, average of the 2 runs.</figcaption></figure>
+</div>
+<p>Every run counted every trip it sent.
+With too few pods the lag grows in a straight line for the 120 seconds of sending and then drains, as Figure 6 shows.
+1 pod processed about 3,000 events per second, so the lag reached about 720,000 trips and the last trips waited about 4 minutes.
+2 pods processed about 5,800 per second and roughly halved the backlog, and 3 pods processed about 8,400 per second and kept the p99 under 19 seconds.
+6 pods kept up with all 9,000 events per second, with a lag under 9,000 trips and a p99 of 1.0 and 1.5 seconds.
+Each extra pod adds about one pod's worth of throughput until the pods can keep up, and for 1 to 3 pods the two runs agree within about 15 percent.
+Our experiment runner ran the same settings three more times and found the same pattern.</p>
+
+<p>Kafka gives each partition to exactly one consumer in a group, so a group can never have more busy consumers than the topic has partitions.
+With 6 partitions, a 7th pod would join the group, get no partition and sit idle.
+To go further we would need more partitions and a key that spreads the busy zones.</p>
+
+<p>We then turned the HPA on, scaling from 1 to 6 pods at 30 percent CPU and starting from 1 pod, we sent 1,500 events per second for 240 seconds, then 4,500 for 180 seconds, then 1,500 for 240 seconds, and kept watching for 6 minutes to see the HPA scale down.
+We ran it twice.</p>
+<table>
+<tr><th>Run</th><th>Sent</th><th>Counted</th><th>Max lag</th><th>p50</th><th>p95</th><th>p99</th></tr>
+<tr><td>1</td><td>1,529,999</td><td>1,529,999</td><td>5,144</td><td>0.57</td><td>1.21</td><td>1.42</td></tr>
+<tr><td>2</td><td>1,530,000</td><td>1,530,000</td><td>3,494</td><td>0.54</td><td>1.18</td><td>1.42</td></tr>
+</table>
+<p class="cap">Table 4. E2 with the HPA. Lag is in trips and wait times are in seconds.</p>
+<div class="pair">
+  <figure><img src="fig/e2_hpa_r1.png"><figcaption>Figure 8. Lag and processor pods over time in run 1.</figcaption></figure>
+  <figure><img src="fig/e2_hpa_r2.png"><figcaption>Figure 9. Lag and processor pods over time in run 2.</figcaption></figure>
+</div>
+<p>Every trip was counted in both runs.
+At the base rate of 1,500 events per second the CPU was about 34 percent, just over the 30 percent target, so the HPA added a second pod after about 2 minutes in run 1 and after about 3.5 minutes in run 2.
+The burst started at 240 seconds, and about 45 seconds into it the CPU reached 47 to 48 percent and the HPA went straight to 4 pods.
+The lag peaked at 5,144 and 3,494 trips just before the 4 pods were ready, and the p99 wait stayed at 1.4 seconds in both runs.</p>
+<p>After the burst the HPA waited its default 5 minutes before removing pods. It went to 2 pods about 5 minutes after the burst ended and back to 1 pod about 5 minutes after sending stopped, so the extra pods stayed long after they were needed.
+Because the CPU at the base rate sat right at the target, the second pod came at a different time in each run, and in the two runs of our experiment runner the peak lag was 3,991 in one and 27,538 in the other.
+A signal based on lag would react to the backlog directly.</p>
+<p>As a stretch goal we replayed the whole day at 1,000 events per second with 2 pods and crashed one of them 60 seconds in, right after it wrote a batch of 500 trips to Redis and before it committed them.
+Kafka delivered those 500 trips again to the next owner of the partition, which skipped all 500 as duplicates, so all 125,359 trips were counted exactly once with no gaps.
+Added up per zone per hour, the streaming counts matched the MapReduce report in all 3,143 zone and hour pairs.</p>
+
+
+<h2>6. What went wrong and what we learned</h2>
+<p>Our consumer group got stuck. After the node pool was paused while the processors were still in the group, OCI Streaming rejected every request to join that group for hours, so the pods ran but never got a partition.
+Deleting the group did not help, and a new group name worked at once.
+We learned that a managed service that speaks the Kafka protocol is not Kafka, and we now scale the processors to 0 before pausing the nodes.</p>
+<p>CPU was a poor signal for scaling. At the planned 60 percent target the HPA would never have scaled, because an overloaded processor waits on the network and uses little CPU.
+We only found this by measuring. Scaling on lag would react to the backlog directly.</p>
+<p>Redis refused to start at first. OKE nodes reject short image names, so Redis failed to start until we used its full image name.</p>
+<p>One replayer was too slow to overload 2 pods. One replayer pod sends at most about 2,500 events per second, so we run up to 4 replayer pods that split the rate and start at the same time.</p>
+<p>Measuring correctly took more work than measuring. Our first numbers came from the processor logs, which disappear when the HPA removes a pod.
+We moved every number into Redis and Kafka, and our lag monitor reads the lag from Kafka without joining the group.</p>
+
+<h2>7. Cost</h2>
+<table>
+<tr><th>Service</th><th>Cost in USD</th></tr>
+<tr><td>Block Storage for the node boot volumes</td><td>0.43</td></tr>
+<tr><td>Compute, 3 Arm nodes</td><td>0.01</td></tr>
+<tr><td>Object Storage</td><td>0.00</td></tr>
+<tr><td>Streaming</td><td>0.00</td></tr>
+<tr><td>Networking and telemetry</td><td>0.00</td></tr>
+<tr><td>Total</td><td>0.44</td></tr>
+</table>
+<p class="cap">Table 5. Spend from OCI Cost Analysis for our compartment, November 1 to December 10, 2026.</p>
+<p>Almost all of the cost is from November 17 to 19, before we started pausing the node pool overnight.
+The Arm nodes fall under the OCI Always Free allowance, so compute was nearly free.
+We will delete everything with terraform destroy after grading.</p>
+
+<h2>8. AI tool disclosure</h2>
+<p>[AI tool disclosure: fill in]</p>
+
+<h2 class="page">Appendix A. Evidence</h2>
+<figure class="shot"><img src="../evidence/11-hpa-scaling.png"><figcaption>Figure A1. The HPA scaling the processor from 1 to 2 to 3 pods on CPU, with the pods and the scaling events.</figcaption></figure>
+<figure class="shot"><img src="../evidence/09-api-overview.png"><figcaption>Figure A2. GET /overview returns the live busiest zones from Redis and the busiest hours and top routes from MapReduce.</figcaption></figure>
+<figure class="shot"><img src="../evidence/10-cost-table.jpg" style="width:70%"><figcaption>Figure A3. OCI Cost Analysis for our compartment by service and day.</figcaption></figure>
+
+</body>
+</html>

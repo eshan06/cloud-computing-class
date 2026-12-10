@@ -1,5 +1,6 @@
-# R4, for experiment E2 (not applied for D2). Max 6 because trips has 6 partitions:
-# a 7th consumer in the group would get no partition.
+# R4, for experiment E2. Max 6 because trips has 6 partitions: a 7th consumer in the group would get no partition.
+# Target 30%, not the 60% we planned: a processor that cannot keep up uses only ~100m CPU (50% of its 200m
+# request), because it waits on OCI Streaming for its synchronous offset commits, so 60% would never trigger.
 # Needs metrics-server (not included in OKE Basic); install steps are in the README.
 # Delete this HPA before E1, which needs exactly 2 pods.
 apiVersion: autoscaling/v2
@@ -20,4 +21,4 @@ spec:
         name: cpu
         target:
           type: Utilization
-          averageUtilization: 60
+          averageUtilization: 30

@@ -1,0 +1,8 @@
+{"run": "e1-200-r1", "rate": 200, "sent": 12000, "counted": 12000, "max_lag": 275, "lag_seconds": 55.7, "wait_p50_ms": 848, "wait_p95_ms": 1451, "wait_p99_ms": 1612}
+{"run": "e1-500-r1", "rate": 500, "sent": 30000, "counted": 30000, "max_lag": 674, "lag_seconds": 55.7, "wait_p50_ms": 858, "wait_p95_ms": 1449, "wait_p99_ms": 1589}
+{"run": "e1-1000-r1", "rate": 1000, "sent": 60000, "counted": 60000, "max_lag": 1061, "lag_seconds": 55.9, "wait_p50_ms": 772, "wait_p95_ms": 1355, "wait_p99_ms": 1504}
+{"run": "e1-2000-r1", "rate": 2000, "sent": 120000, "counted": 120000, "max_lag": 1640, "lag_seconds": 55.7, "wait_p50_ms": 558, "wait_p95_ms": 927, "wait_p99_ms": 1041}
+{"run": "e1-200-r2", "rate": 200, "sent": 12000, "counted": 12000, "max_lag": 246, "lag_seconds": 55.7, "wait_p50_ms": 869, "wait_p95_ms": 1462, "wait_p99_ms": 1604}
+{"run": "e1-500-r2", "rate": 500, "sent": 30000, "counted": 30000, "max_lag": 752, "lag_seconds": 55.9, "wait_p50_ms": 880, "wait_p95_ms": 1483, "wait_p99_ms": 1659}
+{"run": "e1-1000-r2", "rate": 1000, "sent": 60000, "counted": 60000, "max_lag": 1027, "lag_seconds": 55.8, "wait_p50_ms": 764, "wait_p95_ms": 1351, "wait_p99_ms": 1504}
+{"run": "e1-2000-r2", "rate": 2000, "sent": 120000, "counted": 120000, "max_lag": 1716, "lag_seconds": 55.8, "wait_p50_ms": 552, "wait_p95_ms": 943, "wait_p99_ms": 1050}

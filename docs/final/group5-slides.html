@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CityFlow Final Presentation</title>
+<style>
+  @page { size: 13.333in 7.5in; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .slide { width: 13.333in; height: 7.5in; padding: 0.55in 0.75in; page-break-after: always; position: relative; overflow: hidden; }
+  .slide:last-child { page-break-after: auto; }
+  h1 { font-size: 44pt; font-weight: normal; margin: 1.6in 0 10pt; }
+  h2 { font-size: 30pt; font-weight: normal; margin: 0 0 18pt; padding-bottom: 8pt; border-bottom: 1px solid #bbb; }
+  p, li { font-size: 21pt; line-height: 1.35; margin: 0 0 12pt; }
+  ul { margin: 0 0 0 26pt; padding: 0; }
+  .sub { font-size: 22pt; color: #444; margin-bottom: 30pt; }
+  .small { font-size: 17pt; color: #444; }
+  table { border-collapse: collapse; width: 100%; font-size: 18pt; }
+  th, td { border: 1px solid #bbb; padding: 7pt 10pt; text-align: left; vertical-align: top; }
+  th { font-weight: normal; background: #f2f2f2; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45in; }
+  .three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.3in; }
+  .fig img { width: 100%; display: block; border: 1px solid #ddd; }
+  .fig p { font-size: 16pt; line-height: 1.3; margin: 8pt 0 0; }
+  .big { font-size: 26pt; line-height: 1.4; margin-bottom: 26pt; }
+  .grid4 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; gap: 6pt 0.5in; }
+  .grid4 img { height: 2.4in; width: auto; max-width: 100%; }
+  .grid4 p { font-size: 14pt; margin: 3pt 0 0; }
+  .take { font-size: 20pt; margin-top: 18pt; }
+  .arch { text-align: center; }
+  .arch img { height: 5.6in; filter: grayscale(100%); }
+  .num { position: absolute; bottom: 0.3in; right: 0.75in; font-size: 12pt; color: #777; }
+  .foot { position: absolute; bottom: 0.3in; left: 0.75in; font-size: 12pt; color: #777; }
+</style>
+</head>
+<body>
+
+<section class="slide">
+  <h1>CityFlow</h1>
+  <p class="sub">Live and daily taxi trip analytics on Oracle Cloud<br>CS 4218 Final Project, Team 5, Option 1 CityFlow</p>
+  <table style="width:85%">
+    <tr><th>Member</th><th>Role</th></tr>
+    <tr><td>Eshan Shah</td><td>Driver, infrastructure with Terraform, replayer and Kafka, deployment</td></tr>
+    <tr><td>Kaleb Tafesse</td><td>Autoscaling, lag monitor, E1 and E2 experiments</td></tr>
+    <tr><td>Nirvaan Nagaldinne</td><td>MapReduce report and the API</td></tr>
+  </table>
+  <div class="num">1</div>
+</section>
+
+<section class="slide">
+  <h2>Problem and goal</h2>
+  <p class="big">A city wants to see which taxi zones are busy right now and which hours and routes were busiest over the day.</p>
+  <p class="big">We replay one real day of NYC yellow taxi trips, January 15, 2025 with 125,359 trips, through Kafka as if it were live, and measure how fast our system keeps up.</p>
+  <div class="num">2</div>
+</section>
+
+<section class="slide">
+  <h2>Architecture</h2>
+  <div class="arch"><img src="arch.svg"></div>
+  <div class="num">3</div>
+</section>
+
+<section class="slide">
+  <h2>Requirements R1 to R9</h2>
+  <table style="font-size:16.5pt">
+    <tr><td style="width:2.6in">R1 Infrastructure</td><td>Course Terraform scaffold with the CityFlow preset</td></tr>
+    <tr><td>R2 Containers</td><td>Four images we built for Arm and x86, stored in the OCI registry</td></tr>
+    <tr><td>R3 Kubernetes</td><td>Deployments, Jobs, a Service, a ConfigMap, Secrets and CPU and memory limits</td></tr>
+    <tr><td>R4 Autoscaling</td><td>HPA scales the processor from 1 to 6 pods on CPU</td></tr>
+    <tr><td>R5 Kafka</td><td>Topic with 6 partitions, a consumer group, at least once delivery with no double counting</td></tr>
+    <tr><td>R6 MapReduce</td><td>PySpark job with our own map and reduce, reading and writing Object Storage</td></tr>
+    <tr><td>R7 Serving</td><td>One API call returns the live counts and the MapReduce report</td></tr>
+    <tr><td>R8 Measurement</td><td>E1 and E2, at least 2 runs per setting, p50, p95 and p99 wait times</td></tr>
+    <tr><td>R9 Cost</td><td>Cluster paused when idle, 44 cents in total</td></tr>
+  </table>
+  <div class="num">4</div>
+</section>
+
+<section class="slide">
+  <h2>Design decisions</h2>
+  <ul>
+    <li>Each trip is one JSON event that carries the time it was sent, so we can measure how long it waited</li>
+    <li>The pickup zone is the Kafka key, so one pod owns each zone's count, but busy zones make some partitions bigger</li>
+    <li>We write counts to Redis first and commit to Kafka second, so a crash can only repeat a trip, never lose it</li>
+    <li>Every trip id is remembered for its minute, so a repeated trip is skipped and never counted twice</li>
+    <li>Live counts are stored in Redis, the daily report in Object Storage, and the API serves both</li>
+  </ul>
+  <div class="num">5</div>
+</section>
+
+<section class="slide">
+  <h2>MapReduce job</h2>
+  <table style="margin-bottom:18pt">
+    <tr><td style="width:2.2in">Input</td><td>One day of trips as Parquet in our raw Object Storage bucket</td></tr>
+    <tr><td>Output</td><td>Two JSON reports in our results Object Storage bucket</td></tr>
+  </table>
+  <table>
+    <tr><th>Report</th><th>Map emits key</th><th>Map emits value</th><th>Reduce emits</th></tr>
+    <tr><td>Trips per zone per hour</td><td>zone and hour</td><td>1 and the fare</td><td>trips and average fare per key</td></tr>
+    <tr><td>Top routes</td><td>pickup and drop off zone</td><td>1</td><td>trips per route, top 10 kept</td></tr>
+  </table>
+  <p style="margin-top:18pt">Sample of the output</p>
+  <table>
+    <tr><th>Result</th><th>Value</th></tr>
+    <tr><td>Busiest zone and hour</td><td>Midtown Center at 6 pm, 864 trips, average fare $13.21</td></tr>
+    <tr><td>Busiest hour overall</td><td>6 pm, 10,198 trips</td></tr>
+    <tr><td>Top route</td><td>Upper East Side South to Upper East Side North, 1,055 trips</td></tr>
+  </table>
+  <div class="num">6</div>
+</section>
+
+<section class="slide">
+  <h2>E1 and E2 results</h2>
+  <p class="small" style="margin-bottom:6pt">E1 varies the rate with 2 pods. E2 varies the pods, then adds the HPA. 2 runs each.</p>
+  <div class="grid4">
+    <div class="fig"><img src="fig/e1_low_wait.png"><p>E1. Every trip counted, p99 under 1.7 s up to 2,000 per second</p></div>
+    <div class="fig"><img src="fig/e1_low_lag.png"><p>E1. The backlog stays small and drains when sending stops</p></div>
+    <div class="fig"><img src="fig/e2_fixed_wait.png"><p>E2. p99 falls from 4 minutes with 1 pod to about 1 second with 6</p></div>
+    <div class="fig"><img src="fig/e2_hpa_r1.png"><p>E2 with HPA. 4 pods 45 s into the burst, p99 stayed at 1.4 s</p></div>
+  </div>
+  <div class="num">7</div>
+</section>
+
+
+
+
+
+<section class="slide">
+  <h2>Explanation</h2>
+  <ul>
+    <li>Partitions limit parallelism. Each partition goes to one pod, so 6 partitions means at most 6 busy pods</li>
+    <li>The Tail at Scale. The pod with the busiest partitions sets the speed of the whole system</li>
+    <li>Idempotency. Counting each trip id only once makes repeated deliveries harmless</li>
+    <li>HPA behaviour. It reacts to CPU within about a minute, scales down slowly, and CPU is a weak signal for a pod that mostly waits on the network</li>
+  </ul>
+  <div class="num">8</div>
+</section>
+
+<section class="slide">
+  <h2>What went wrong and what we learned</h2>
+  <ul>
+    <li>Our consumer group got stuck after we paused the cluster. Only a new group name fixed it, so now we stop the consumers before pausing</li>
+    <li>The planned 60 percent CPU target never triggered, because a busy processor waits on Kafka. We lowered it to 30 percent</li>
+    <li>One replayer could not send fast enough, so we split the load over up to 4 replayer pods</li>
+    <li>Measuring correctly took the most work, and we learned to check that every trip sent was counted</li>
+  </ul>
+  <div class="num">9</div>
+</section>
+
+<section class="slide">
+  <h2>Cost and wrap up</h2>
+  <div class="two">
+    <div>
+      <p>Spend from OCI Cost Analysis</p>
+      <table>
+        <tr><td>Block Storage</td><td>$0.43</td></tr>
+        <tr><td>Compute, Always Free Arm nodes</td><td>$0.01</td></tr>
+        <tr><td>Streaming and Object Storage</td><td>$0.00</td></tr>
+        <tr><td>Total</td><td>$0.44</td></tr>
+      </table>
+      <p class="small" style="margin-top:12pt">We paused the cluster when idle and delete everything after grading.</p>
+    </div>
+    <div>
+      <p>Stretch goal</p>
+      <p class="small">We crashed a pod mid batch. Its 500 trips came again and were all skipped, none were lost, and the live counts match MapReduce in all 3,143 zone hours</p>
+      <p style="margin-top:22pt">AI tool disclosure</p>
+      <p class="small">[AI tool disclosure: fill in]</p>
+    </div>
+  </div>
+  <div class="num">10</div>
+</section>
+
+</body>
+</html>

@@ -1,4 +1,4 @@
-# Zone processor: 2 pods in consumer group zone-processor on the 6-partition topic (R5).
+# Zone processor: 2 pods in consumer group zone-processor-v2 (GROUP in the ConfigMap) on the 6-partition topic (R5).
 # The HPA in 50-hpa.yaml takes over replicas for E2; until then this stays at 2.
 apiVersion: apps/v1
 kind: Deployment
@@ -17,7 +17,7 @@ spec:
         - name: ocir-secret
       containers:
         - name: processor
-          image: ord.ocir.io/axfjmzzptl5d/4218-team5/processor:v1
+          image: ord.ocir.io/axfjmzzptl5d/4218-team5/processor:v3
           imagePullPolicy: Always
           envFrom:
             - configMapRef: {name: cityflow-config}
