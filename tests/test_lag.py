@@ -4,7 +4,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "services", "lagmon"))
 
-from lag import drained, make_sample, partition_lag, percentile, summarize  # noqa: E402
+from lag import drained, make_sample, partition_lag, percentile, summarize
 
 
 class PartitionLagTest(unittest.TestCase):

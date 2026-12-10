@@ -1,53 +1,62 @@
-"""Pure helpers for the lag monitor and the E1 summary: lag per partition, when a run has drained,
-and the numbers we report for one run.
-
-No third-party imports, so the unit tests run without Kafka or Redis.
-"""
 import math
 
 
 def partition_lag(high, committed, low=0):
-    """Messages waiting in one partition: the newest offset minus the group's committed offset.
-
-    A partition the group has never committed (committed < 0) counts from its oldest kept message.
-    """
-    start = committed if committed >= 0 else low
-    return max(high - start, 0)
+    # a partition the group never committed starts at its oldest message
+    if committed < 0:
+        committed = low
+    lag = high - committed
+    if lag < 0:
+        lag = 0
+    return lag
 
 
 def make_sample(run, t_ms, highs, committed, lows):
-    """One lag sample: total lag and lag per partition, in partition order."""
-    lags = [partition_lag(h, c, l) for h, c, l in zip(highs, committed, lows)]
+    lags = []
+    for i in range(len(highs)):
+        lags.append(partition_lag(highs[i], committed[i], lows[i]))
     return {"run": run, "t": t_ms, "lag": sum(lags), "lag_p": lags}
 
 
 def drained(lags, quiet=3):
-    """True once the run has started (some lag above 0) and the last `quiet` samples are all 0."""
-    if len(lags) < quiet or not any(lags):
+    # done once there was some lag and the last few samples are all zero
+    if len(lags) < quiet or max(lags) == 0:
         return False
-    return all(lag == 0 for lag in lags[-quiet:])
+    for lag in lags[-quiet:]:
+        if lag != 0:
+            return False
+    return True
 
 
-def percentile(sorted_values, p):
-    """Nearest-rank percentile of an already sorted list (None if empty)."""
-    if not sorted_values:
+def percentile(values, p):
+    if len(values) == 0:
         return None
-    rank = max(1, math.ceil(p / 100.0 * len(sorted_values)))
-    return sorted_values[rank - 1]
+    rank = math.ceil(p / 100 * len(values))
+    if rank < 1:
+        rank = 1
+    return values[rank - 1]
 
 
 def summarize(run, rate, sent, samples, waits):
-    """The numbers we report for one run, from its lag samples and its events' wait times (ms)."""
     waits = sorted(waits)
     lags = [s["lag"] for s in samples]
-    busy = [s["t"] for s in samples if s["lag"] > 0]
+    busy_times = [s["t"] for s in samples if s["lag"] > 0]
+
+    max_lag = None
+    if len(lags) > 0:
+        max_lag = max(lags)
+
+    lag_seconds = 0.0
+    if len(busy_times) > 0:
+        lag_seconds = round((busy_times[-1] - busy_times[0]) / 1000, 1)
+
     return {
         "run": run,
         "rate": rate,
         "sent": sent,
         "counted": len(waits),
-        "max_lag": max(lags) if lags else None,
-        "lag_seconds": round((busy[-1] - busy[0]) / 1000.0, 1) if busy else 0.0,
+        "max_lag": max_lag,
+        "lag_seconds": lag_seconds,
         "wait_p50_ms": percentile(waits, 50),
         "wait_p95_ms": percentile(waits, 95),
         "wait_p99_ms": percentile(waits, 99),

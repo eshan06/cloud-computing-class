@@ -1,7 +1,4 @@
-# E1/E2: lag of the processors' consumer group every 5 s, until the run drains (services/lagmon).
-# Runs in the processor image (it has the Kafka client); the code comes from ConfigMap lagmon:
-#   kubectl -n cityflow create configmap lagmon --from-file=services/lagmon/lag.py --from-file=services/lagmon/lagmon.py
-# scripts/e1.sh sets RUN_ID for each run.
+# lag monitor job for E1 and E2
 apiVersion: batch/v1
 kind: Job
 metadata:
