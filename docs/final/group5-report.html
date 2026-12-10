@@ -209,7 +209,11 @@ The Arm nodes fall under the OCI Always Free allowance, so compute was nearly fr
 We will delete everything with terraform destroy after grading.</p>
 
 <h2>8. AI tool disclosure</h2>
-<p>[AI tool disclosure: fill in]</p>
+<p>The system design, what we measured and the decisions in sections 3 and 6 are ours. We used Claude Code, Anthropic's coding assistant, to help write code and documents, and the team member who directed it reviewed and tested what it produced.</p>
+<p>For the final submission Claude Code, directed by Eshan, wrote the experiment runner, the analysis and graph code, the count comparison, the experiment, crash test and demo scripts, and the processor and replayer changes used for the crash test. It also drafted the report, the slides, the architecture diagram and the speaker notes, which we then rewrote and filled in with our results.
+Claude Code, directed by Nirvaan, drafted this section.</p>
+<p>[Eshan: AI use for D1 and D2. Kaleb: AI use for the lag monitor, the E1 script and the report and slide edits, or none.]</p>
+<p>We ran everything on the cluster ourselves, and every number in this report comes from our own runs.</p>
 
 <h2 class="page">Appendix A. Evidence</h2>
 <figure class="shot"><img src="../evidence/11-hpa-scaling.png"><figcaption>Figure A1. The HPA scaling the processor from 1 to 2 to 3 pods on CPU, with the pods and the scaling events.</figcaption></figure>
