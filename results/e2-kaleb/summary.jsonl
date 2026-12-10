@@ -1,0 +1,10 @@
+{"run": "e2-1p-r1", "rate": 9000, "sent": 1080000, "counted": 1080000, "max_lag": 713000, "lag_seconds": 354.6, "wait_p50_ms": 106999, "wait_p95_ms": 234792, "wait_p99_ms": 237031}
+{"run": "e2-2p-r1", "rate": 9000, "sent": 1080000, "counted": 1080000, "max_lag": 391111, "lag_seconds": 207.8, "wait_p50_ms": 29150, "wait_p95_ms": 91868, "wait_p99_ms": 101459}
+{"run": "e2-3p-r1", "rate": 9000, "sent": 1079997, "counted": 1079997, "max_lag": 75435, "lag_seconds": 137.1, "wait_p50_ms": 1505, "wait_p95_ms": 15573, "wait_p99_ms": 16471}
+{"run": "e2-6p-r1", "rate": 9000, "sent": 1080000, "counted": 1080000, "max_lag": 7070, "lag_seconds": 121.6, "wait_p50_ms": 507, "wait_p95_ms": 819, "wait_p99_ms": 1016}
+{"run": "e2-hpa-r1", "rate": 1500, "sent": 1529999, "counted": 1529999, "max_lag": 5144, "lag_seconds": 658.8, "wait_p50_ms": 573, "wait_p95_ms": 1213, "wait_p99_ms": 1424}
+{"run": "e2-1p-r2", "rate": 9000, "sent": 1080000, "counted": 1080000, "max_lag": 734500, "lag_seconds": 354.7, "wait_p50_ms": 113259, "wait_p95_ms": 232688, "wait_p99_ms": 237621}
+{"run": "e2-2p-r2", "rate": 9000, "sent": 1080000, "counted": 1080000, "max_lag": 359811, "lag_seconds": 202.6, "wait_p50_ms": 24485, "wait_p95_ms": 86425, "wait_p99_ms": 92999}
+{"run": "e2-3p-r2", "rate": 9000, "sent": 1080000, "counted": 1080000, "max_lag": 79748, "lag_seconds": 132.2, "wait_p50_ms": 4966, "wait_p95_ms": 17625, "wait_p99_ms": 18666}
+{"run": "e2-6p-r2", "rate": 9000, "sent": 1080000, "counted": 1080000, "max_lag": 8781, "lag_seconds": 116.7, "wait_p50_ms": 538, "wait_p95_ms": 964, "wait_p99_ms": 1461}
+{"run": "e2-hpa-r2", "rate": 1500, "sent": 1530000, "counted": 1530000, "max_lag": 3494, "lag_seconds": 658.4, "wait_p50_ms": 541, "wait_p95_ms": 1184, "wait_p99_ms": 1422}

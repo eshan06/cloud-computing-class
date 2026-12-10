@@ -56,7 +56,7 @@ sed -e "s/{name: RATE, value: \"100\"}/{name: RATE, value: \"$RATE\"}/" \
 until $ns get pods -l job-name=replayer -o name | grep -q .; do sleep 2; done
 $ns wait --for=condition=ready pod -l job-name=replayer --timeout=5m
 sleep "$KILL_AFTER"
-victim="$($ns exec deploy/redis -- redis-cli --scan --pattern 'owner:*' | head -1 | cut -d: -f2)"  # owns partitions now
+victim="$($ns exec deploy/redis -- redis-cli --scan --pattern 'owner:*' | sed -n 1p | cut -d: -f2)"  # owns partitions now
 say "$(date -u +%T) crashing $victim with SIGUSR1"
 $ns exec "$victim" -- python -c 'import os, signal; os.kill(1, signal.SIGUSR1)'
 

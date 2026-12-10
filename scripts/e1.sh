@@ -6,7 +6,7 @@ NS=cityflow
 RATES="${RATES:-200 500 1000 2000}"
 ROUNDS="${ROUNDS:-2}"
 SEND_S="${SEND_S:-60}"
-OUT="${OUT:-docs/experiments/e1}"
+OUT="${OUT:-results/e1-low}"
 
 cd "$(dirname "$0")/.."
 mkdir -p "$OUT"

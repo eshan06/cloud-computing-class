@@ -1,0 +1,5 @@
+04:48:41 crashing processor-f4b76d4cc-f2dsq with SIGUSR1
+replayer: [replayer replayer-rln77] produced 125359/125359 events to 'trips' in 125.4s (1000 events/s)
+processor-f4b76d4cc-f2dsq: [processor processor-f4b76d4cc-f2dsq] SIGUSR1: crashing after writing 500 events to Redis, before committing them
+processor-f4b76d4cc-f2dsq restarts: 1
+COMPARE {"pairs": 3143, "pairs_equal": 3143, "stream_total": 125359, "batch_total": 125359, "diffs": [], "windows": 1436, "sent": 125359, "unique_trip_ids": 125359, "gaps": 0, "duplicates_skipped": 500}

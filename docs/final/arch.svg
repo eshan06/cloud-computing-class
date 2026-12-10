@@ -1,61 +1,58 @@
-<svg viewBox="0 0 1160 590" width="1160" height="590" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+<svg viewBox="0 0 1120 560" width="1120" height="560" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif" font-size="19">
   <defs>
-    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3a4a5e"/></marker>
-    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c8561c"/></marker>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#111"/></marker>
   </defs>
   <style>
-    .b { fill: #fff; stroke: #3a4a5e; stroke-width: 1.5; }
-    .m { fill: #eef4fb; stroke: #2c5d97; stroke-width: 1.5; }
-    .s { fill: #f4f7ee; stroke: #5b7a2e; stroke-width: 1.5; }
-    .h { fill: #fff6f0; stroke: #c8561c; stroke-width: 2.5; }
-    .z { fill: none; stroke: #8a96a6; stroke-width: 1.5; stroke-dasharray: 6 5; }
-    .t { font-size: 19px; font-weight: 700; fill: #1d2430; }
-    .d { font-size: 14px; fill: #4a5566; }
-    .l { stroke: #3a4a5e; stroke-width: 1.8; fill: none; marker-end: url(#a); }
-    .lo { stroke: #c8561c; stroke-width: 1.8; fill: none; marker-end: url(#o); stroke-dasharray: 5 4; }
-    .ld { stroke: #3a4a5e; stroke-width: 1.5; fill: none; marker-end: url(#a); stroke-dasharray: 5 4; }
-    .pill { fill: #c8561c; } .pillt { font-size: 12px; font-weight: 700; fill: #fff; }
+    .b { fill: #fff; stroke: #111; stroke-width: 1.5; }
+    .s { fill: #fff; stroke: #111; stroke-width: 4; }
+    .l { stroke: #111; stroke-width: 1.8; fill: none; marker-end: url(#a); }
+    .t { fill: #111; text-anchor: middle; }
+    .g { fill: #444; text-anchor: middle; font-size: 15px; }
+    .k { fill: #444; font-size: 15px; }
   </style>
 
-  <!-- legend -->
-  <rect class="s" x="10" y="18" width="22" height="14" rx="3"/><text class="d" x="42" y="30">Object Storage bucket</text>
-  <rect class="m" x="10" y="42" width="22" height="14" rx="3"/><text class="d" x="42" y="54">OCI Streaming (Kafka API)</text>
-  <rect class="b" x="10" y="66" width="22" height="14" rx="3"/><text class="d" x="42" y="78">our code on OKE</text>
-  <rect class="h" x="10" y="90" width="22" height="14" rx="3"/><text class="d" x="42" y="102">autoscaled by the HPA</text>
+  <rect x="20" y="40" width="210" height="100" class="b"/>
+  <text x="125" y="82" class="t">NYC taxi trips</text>
+  <text x="125" y="108" class="g">Object Storage bucket</text>
 
-  <!-- managed services -->
-  <rect class="s" x="10" y="150" width="220" height="76" rx="6"/><text class="t" x="24" y="182">4218-datasets</text><text class="d" x="24" y="206">nyc-tlc Jan 2025 Parquet</text>
-  <rect class="s" x="10" y="290" width="220" height="76" rx="6"/><text class="t" x="24" y="322">4218-team5-raw</text><text class="d" x="24" y="346">trips/2025-01-15.parquet</text>
-  <rect class="s" x="10" y="430" width="220" height="76" rx="6"/><text class="t" x="24" y="462">4218-team5-results</text><text class="d" x="24" y="486">hourly.json, routes.json</text>
-  <rect class="m" x="560" y="16" width="260" height="80" rx="6"/><text class="t" x="574" y="46">topic trips</text><text class="d" x="574" y="70">6 partitions, key = pickup zone</text><text class="d" x="574" y="88">trip events with sent_at_ms</text>
+  <rect x="290" y="40" width="190" height="100" class="b"/>
+  <text x="385" y="82" class="t">Replayer Job</text>
+  <text x="385" y="108" class="g">sends trips live</text>
 
-  <!-- the cluster -->
-  <rect class="z" x="255" y="122" width="895" height="420" rx="10"/>
-  <text class="d" x="270" y="530">OKE cluster: 3 Arm nodes (VM.Standard.A1.Flex), namespace cityflow</text>
+  <rect x="540" y="40" width="220" height="100" class="b"/>
+  <text x="650" y="82" class="t">Kafka topic trips</text>
+  <text x="650" y="108" class="g">6 partitions, key is zone</text>
 
-  <rect class="b" x="290" y="150" width="230" height="76" rx="6"/><text class="t" x="304" y="182">Extract Job</text><text class="d" x="304" y="206">one day, 125,359 trips</text>
-  <rect class="b" x="290" y="290" width="230" height="76" rx="6"/><text class="t" x="304" y="322">Replayer Job</text><text class="d" x="304" y="346">1 to 4 pods, paced events/s</text>
-  <rect class="b" x="290" y="430" width="230" height="76" rx="6"/><text class="t" x="304" y="462">MapReduce Job</text><text class="d" x="304" y="486">PySpark local, reduceByKey</text>
+  <rect x="820" y="30" width="270" height="120" class="s"/>
+  <text x="955" y="72" class="t">Zone processor pods</text>
+  <text x="955" y="98" class="g">consumer group on OKE</text>
+  <text x="955" y="124" class="g" font-weight="bold">AUTOSCALED, HPA 1 to 6 pods</text>
 
-  <rect class="b" x="575" y="150" width="230" height="76" rx="6"/><text class="t" x="589" y="182">HPA</text><text class="d" x="589" y="206">CPU target 30%, 1 to 6 pods</text>
-  <rect class="b" x="575" y="290" width="230" height="76" rx="6" stroke-dasharray="5 4"/><text class="t" x="589" y="322">Experiment runner</text><text class="d" x="589" y="346">Job: Kafka lag, waits, pods</text>
+  <rect x="840" y="230" width="230" height="90" class="b"/>
+  <text x="955" y="268" class="t">Redis</text>
+  <text x="955" y="294" class="g">live counts per minute</text>
 
-  <rect class="h" x="860" y="150" width="270" height="90" rx="6"/><text class="t" x="874" y="182">Zone processor</text><text class="d" x="874" y="206">Deployment, 1 to 6 pods</text><text class="d" x="874" y="226">consumer group zone-processor-v2</text>
-  <rect class="pill" x="1042" y="160" width="78" height="22" rx="11"/><text class="pillt" x="1052" y="176">autoscaled</text>
-  <rect class="b" x="860" y="290" width="270" height="76" rx="6"/><text class="t" x="874" y="322">Redis</text><text class="d" x="874" y="346">win:&lt;minute&gt; counts, seen:&lt;minute&gt;</text>
-  <rect class="b" x="860" y="430" width="270" height="76" rx="6"/><text class="t" x="874" y="462">API + Service</text><text class="d" x="874" y="486">/zones/live, /report/*, /overview</text>
+  <rect x="840" y="420" width="230" height="100" class="b"/>
+  <text x="955" y="462" class="t">API</text>
+  <text x="955" y="488" class="g">live counts and report</text>
 
-  <!-- data flow -->
-  <path class="l" d="M230,188 L290,188"/>
-  <path class="l" d="M330,226 L330,258 L120,258 L120,290"/>
-  <path class="l" d="M230,328 L290,328"/>
-  <path class="l" d="M180,366 L180,398 L400,398 L400,430"/>
-  <path class="l" d="M290,468 L230,468"/>
-  <path class="l" d="M520,328 L540,328 L540,56 L560,56"/>
-  <path class="l" d="M820,56 L995,56 L995,150"/>
-  <path class="l" d="M995,240 L995,290"/>
-  <path class="l" d="M995,366 L995,430"/>
-  <path class="l" d="M120,506 L120,570 L1060,570 L1060,506"/>
-  <path class="lo" d="M805,188 L860,188"/>
-  <path class="ld" d="M805,328 L860,328"/>
+  <rect x="20" y="420" width="210" height="100" class="b"/>
+  <text x="125" y="462" class="t">MapReduce Job</text>
+  <text x="125" y="488" class="g">PySpark on OKE</text>
+
+  <rect x="420" y="420" width="240" height="100" class="b"/>
+  <text x="540" y="462" class="t">Results bucket</text>
+  <text x="540" y="488" class="g">Object Storage, daily report</text>
+
+  <path d="M230,90 L288,90" class="l"/>
+  <path d="M480,90 L538,90" class="l"/>
+  <path d="M760,90 L818,90" class="l"/>
+  <path d="M955,150 L955,228" class="l"/>
+  <path d="M955,320 L955,418" class="l"/>
+  <path d="M125,140 L125,418" class="l"/>
+  <path d="M230,470 L418,470" class="l"/>
+  <path d="M660,470 L838,470" class="l"/>
+
+  <text x="140" y="290" class="k">same day of trips</text>
+  <text x="30" y="20" class="k">Everything in a Job or pod runs on OKE, Oracle Kubernetes, with 3 Arm nodes</text>
 </svg>
