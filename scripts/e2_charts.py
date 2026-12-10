@@ -6,7 +6,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-folder = "results/e2-kaleb"
+folder = "results/e2"
 if len(sys.argv) > 1:
     folder = sys.argv[1]
 out = folder

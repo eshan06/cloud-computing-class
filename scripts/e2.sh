@@ -11,7 +11,7 @@ SEND_S="${SEND_S:-120}"
 HPA_REPLAYERS="${HPA_REPLAYERS:-2}"
 HPA_PROFILE="${HPA_PROFILE:-240:750,180:2250,240:750}"
 AFTER_S="${AFTER_S:-360}"
-OUT="${OUT:-results/e2-kaleb}"
+OUT="${OUT:-results/e2}"
 
 cd "$(dirname "$0")/.."
 mkdir -p "$OUT"

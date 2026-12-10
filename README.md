@@ -118,10 +118,10 @@ E1 and E2 with the lag monitor (from a machine where `kubectl` reaches the clust
 scripts/e1.sh                                      # E1: 2 pods, HPA off, 200/500/1,000/2,000 events/s, 60 s each, 2 runs
 .venv/bin/python scripts/e1_charts.py results/e1-low
 scripts/e2.sh                                      # E2: 1/2/3/6 pods at 9,000 events/s, then the HPA burst, 2 runs
-.venv/bin/python scripts/e2_charts.py results/e2-kaleb
+.venv/bin/python scripts/e2_charts.py results/e2
 ```
 
-Each run's lag samples, replayer results and a summary line (sent, counted, max lag, p50/p95/p99) go to `results/e1-low/` and `results/e2-kaleb/`.
+Each run's lag samples, replayer results and a summary line (sent, counted, max lag, p50/p95/p99) go to `results/e1-low/` and `results/e2/`.
 
 Additional runs with the experiment runner: every run is driven by an experiment runner Job inside the cluster (`experiments/run.py`, in the processor image, with the RBAC in `k8s/60-experiment-rbac.yaml`).
 For each run it sets the processor pod count (or creates the HPA), waits until every partition has exactly one owner, empties Redis, starts the replayer pods on a shared start time, samples Kafka lag, pod counts and CPU every 5 s, and waits until the lag is back to 0.
