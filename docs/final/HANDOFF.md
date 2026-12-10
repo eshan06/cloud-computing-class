@@ -69,9 +69,15 @@ Running `analyze.py` gives the full tables (`results/summary.md`) and all the gr
 
 ### Where the raw results are
 
-The runner keeps every finished run in Redis database 1.
-Emptying the live counts (`redis-cli flushdb`, database 0) does not touch them.
-If `results/all.jsonl` is not in the repository yet, print them again without re-running anything (a run that is already saved is only printed):
+If `results/all.jsonl` is not in the repository yet, save it from the finished Job's log (works as long as Job `exp-all` exists):
+
+```bash
+mkdir -p results && kubectl -n cityflow logs job/exp-all > results/all.jsonl
+grep -c '^RESULT' results/all.jsonl     # 18
+```
+
+The runner also keeps every finished run in Redis database 1; emptying the live counts (`redis-cli flushdb`, database 0) does not touch them.
+If Job `exp-all` is gone, print the saved runs again without re-running anything (a run that is already saved is only printed):
 
 ```bash
 scripts/experiment.sh "e1 e2 hpa"
